@@ -134,8 +134,10 @@
   }
 
 const DL_HTML = `<div class="dl">
-      <a class="emp" href="mutabaa-employee.apk" download><b>نزّل تطبيق الموظف</b><span>APK · أندرويد ٦+ · بيتنصّب على تليفون الموظف</span></a>
-      <a class="mgr" href="mutabaa-manager.apk" download><b>نزّل تطبيق المدير</b><span>APK · أندرويد ٦+ · بيتنصّب على تليفون المدير</span></a>
+      <div style="grid-column:1/-1;background:#fef3c7;color:#b45309;border-radius:16px;padding:14px 16px;font-size:13.5px;line-height:1.8">
+        <b>النسخ المنشورة موقوفة مؤقتًا لحد ما التحديث الأمني يخلص.</b><br>
+        وضع الاتصال على نفس الشبكة في النسخة الحالية بيفتح بيانات الاستخدام وصورة الشاشة لأي جهاز على نفس الواي فاي من غير كلمة سر. متستخدمهوش على شبكة مشتركة (مكتب/كافيه)، ولو التطبيق متثبت على تليفون: اقفله أو شيله لحد ما ننشر النسخة الآمنة.
+      </div>
     </div>`;
 
   function gate(msg) {
@@ -379,8 +381,56 @@ const DL_HTML = `<div class="dl">
   }
 
   let lanDevices = [];
+  let lanActive = null;
+  let lanCodeInput = '';
+  window.lanState = function (state, note) {
+    if (!lanActive) return;
+    lanActive.state = state;
+    lanActive.note = note || '';
+    if (state === 'connected') { lanActive.code = lanCodeInput; }
+    render();
+  };
+  window.lanReport = function (json) {
+    if (!lanActive) return;
+    try { lanActive.report = JSON.parse(json); } catch (e) {}
+    render();
+  };
+  window.lanFrame = function (b64, sharing) {
+    if (!lanActive) return;
+    lanActive.frame = b64 || '';
+    lanActive.sharing = !!sharing;
+    render();
+  };
   function hasBridge() { return !!(window.NativeBridge && window.NativeBridge.lanList); }
   window.lanUpdate = function (json) { try { lanDevices = JSON.parse(json) || []; render(); } catch (e) {} };
+
+  function lanPanel() {
+    if (!lanActive) return '';
+    const d = lanActive;
+    const rep = d.report || null;
+    let inner = '';
+    if (d.state === 'needcode') {
+      inner = `<div class="meta" style="margin-top:8px">اكتب كود الاقتران اللي على تليفون الموظف. من غيره مفيش أي حاجة بتتفتح.</div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input id="lan-code" value="${esc(lanCodeInput)}" placeholder="XXXX-XXXX-XXXX" style="flex:1">
+          <button id="lan-go">اتصال</button>
+        </div>`;
+    } else if (d.state === 'connecting') {
+      inner = `<div class="note warn">بيتصل بـ ${esc(d.host)}…</div>`;
+    } else if (d.state === 'failed' || d.state === 'closed') {
+      inner = `<div class="note bad">الاتصال اتقطع${d.note ? ': ' + esc(d.note) : ''} — ممكن الكود غلط أو التليفون قفل الاتصال.</div>
+        <div style="display:flex;gap:8px;margin-top:8px"><button id="lan-go">جرّب تاني</button><button class="ghost" id="lan-stop">إلغاء</button></div>`;
+    } else if (d.state === 'connected') {
+      inner = `<div class="note ok">اتصال مشفّر مباشر على نفس الشبكة${d.sharing ? ' · الموظف مشارك الشاشة' : ' · الشاشة مش مشاركة'}</div>
+        ${d.frame ? `<div class="stage" style="margin-top:10px"><img src="data:image/jpeg;base64,${d.frame}" style="max-height:420px;border-radius:10px"></div>` : ''}
+        ${rep ? `<div class="total"><b>${mins(rep.totalMinutes)}</b><span>استخدام النهاردة</span></div>` : ''}
+        <div style="display:flex;gap:8px;margin-top:8px"><button class="ghost" id="lan-stop">قطع الاتصال</button></div>`;
+    }
+    return `<div style="margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:12px">
+      <div class="row"><div style="font-weight:700;font-size:14px">${esc(d.host)}:${d.port}</div>
+      <span class="badge ${d.state === 'connected' ? 'ok' : d.state === 'failed' ? 'bad' : 'warn'}">${esc(d.state)}</span></div>
+      ${inner}</div>`;
+  }
 
   function render() {
     const list = Object.keys(devices).map(id => ({ id: id, dev: devices[id] }));
@@ -417,10 +467,11 @@ const DL_HTML = `<div class="dl">
           <span class="badge ${lanDevices.length ? 'ok' : 'idle'}">${lanDevices.length} جهاز</span>
         </div>
         <div class="meta">البحث شغال على طول على الواي فاي. لو مفيش حاجة ظاهرة بعد شوية، ممكن الراوتر مانع الأجهزة تشوف بعض (AP isolation) — جرّب تقفل العزل من إعدادات الراوتر أو استخدم راوتر تاني.</div>
+        ${lanPanel()}
         ${lanDevices.length ? `<div style="margin-top:10px;display:grid;gap:8px">` + lanDevices.map(d => `<div class="row" style="border:1px solid var(--line);border-radius:12px;padding:10px 12px">
             <div><div style="font-weight:700;font-size:14px">${esc(d.employee || d.name || 'موظف')}</div>
             <div class="meta">${esc(d.model || '')} · ${esc(d.host)}:${d.port}</div></div>
-            <button data-lan="http://${esc(d.host)}:${d.port}/">افتح</button>
+            <button data-lan="${esc(d.host)}|${d.port}">اتصل</button>
           </div>`).join('') + `</div>` : ''}
       </div>`;
     }
@@ -455,9 +506,32 @@ const DL_HTML = `<div class="dl">
     });
     appEl.querySelectorAll('[data-lan]').forEach(b => {
       b.onclick = () => {
-        try { NativeBridge.openLan(b.getAttribute('data-lan')); } catch (e) {}
+        const parts = b.getAttribute('data-lan').split('|');
+        lanActive = { host: parts[0], port: parseInt(parts[1], 10), state: 'needcode' };
+        lanCodeInput = localStorage.getItem('mutabaa_lan_' + parts[0]) || '';
+        render();
       };
     });
+    const lanGo = document.getElementById('lan-go');
+    if (lanGo) {
+      lanGo.onclick = () => {
+        lanCodeInput = (document.getElementById('lan-code') || {}).value || '';
+        if (!lanActive || !lanCodeInput) return;
+        localStorage.setItem('mutabaa_lan_' + lanActive.host, lanCodeInput);
+        lanActive.state = 'connecting';
+        render();
+        try { NativeBridge.connectLan(lanActive.host, lanActive.port, lanCodeInput); }
+        catch (e) { lanActive.state = 'failed'; lanActive.note = 'الجسر مش متاح'; render(); }
+      };
+    }
+    const lanStop = document.getElementById('lan-stop');
+    if (lanStop) {
+      lanStop.onclick = () => {
+        try { NativeBridge.disconnectLan(); } catch (e) {}
+        lanActive = null;
+        render();
+      };
+    }
     const stop = appEl.querySelector('[data-stop]');
     if (stop) stop.onclick = () => disconnect();
   }
