@@ -6,6 +6,7 @@
 <title>متابعة — جهاز الموظف</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="crypto.js"></script>
 <style>
   body{margin:0;background:#0b1220;color:#e2e8f0;font-family:Tajawal,system-ui,Arial,sans-serif}
   #ui{padding:16px;max-width:520px;margin:0 auto}
@@ -51,7 +52,8 @@
     company: (q.get('c') || 'DEMO-2026').toUpperCase(),
     deviceId: q.get('d') || ('dev-' + Math.random().toString(36).slice(2, 10)),
     employee: q.get('e') || (TEST ? 'موظف تجريبي' : ''),
-    model: q.get('m') || (TEST ? 'متصفح تجربة' : 'Android')
+    model: q.get('m') || (TEST ? 'متصفح تجربة' : 'Android'),
+    pairing: q.get('k') || ''
   };
   try {
     if (window.NativeBridge && window.NativeBridge.getConfig) {
@@ -146,7 +148,7 @@
   }
   setStatus('idle');
 
-  // ---------- firebase ----------
+  // ---------- firebase (everything through the database is encrypted) ----------
   let db = null;
   try {
     firebase.initializeApp(FB);
@@ -156,17 +158,19 @@
     return;
   }
 
+  if (!window.MBCrypto || !MBCrypto.available()) {
+    setStatus('failed', 'التشفير مش متاح على الجهاز ده — الاتصال مقفول.');
+    return;
+  }
+  if (!cfg.pairing) {
+    setStatus('failed', 'مفيش كود اقتران — افتح التطبيق واقرأ الكود للمدير.');
+    return;
+  }
+
   const KEY = roomKey(cfg.company);
   const room = KEY + '__' + cfg.deviceId;
   const meRef = db.ref('rooms/' + KEY + '/' + cfg.deviceId);
-  try {
-    meRef.onDisconnect().update({ online: false, at: firebase.database.ServerValue.TIMESTAMP });
-    meRef.update({ employee: cfg.employee, model: cfg.model, online: true, at: Date.now(), app: 'employee' });
-    setInterval(function () {
-      meRef.update({ online: true, at: Date.now(), employee: cfg.employee, model: cfg.model });
-    }, 20000);
-  } catch (e) {}
-
+  let PK = null, SK = null;
   let pc = null, dc = null, attemptId = 0, iceRef = null, mgrIceRef = null;
 
   function cleanup() {
@@ -181,14 +185,22 @@
     if (!dc || dc.readyState !== 'open') return;
     try {
       dc.send(JSON.stringify({
-        type: 'usage',
-        at: Date.now(),
-        employee: cfg.employee,
-        model: cfg.model,
-        deviceId: cfg.deviceId,
-        sharing: sharing,
-        usage: currentUsage()
+        type: 'usage', at: Date.now(), employee: cfg.employee, model: cfg.model,
+        deviceId: cfg.deviceId, sharing: sharing, usage: currentUsage()
       }));
+    } catch (e) {}
+  }
+
+  async function publishPresence() {
+    try {
+      const blob = await MBCrypto.encrypt(PK, {
+        employee: cfg.employee, model: cfg.model, online: true, at: Date.now(), app: 'employee'
+      });
+      await meRef.set({ blob: blob });
+      const off = await MBCrypto.encrypt(PK, {
+        employee: cfg.employee, model: cfg.model, online: false, at: Date.now(), app: 'employee'
+      });
+      meRef.onDisconnect().set({ blob: off });
     } catch (e) {}
   }
 
@@ -204,7 +216,10 @@
 
     iceRef = db.ref('sig/' + room + '/eice');
     pc.onicecandidate = function (e) {
-      if (e.candidate) iceRef.push({ id: attemptId, c: e.candidate.toJSON() });
+      if (!e.candidate) return;
+      MBCrypto.encrypt(SK, { id: attemptId, c: e.candidate.toJSON() }).then(function (blob) {
+        iceRef.push({ blob: blob });
+      }).catch(function () {});
     };
     pc.ondatachannel = function (e) {
       dc = e.channel;
@@ -227,29 +242,40 @@
     mgrIceRef = db.ref('sig/' + room + '/mice');
     mgrIceRef.on('child_added', function (s) {
       const v = s.val();
-      if (!v || v.id !== attemptId || !pc) return;
-      pc.addIceCandidate(v.c).catch(function () {});
+      if (!v || !v.blob || !pc) return;
+      MBCrypto.decrypt(SK, v.blob).then(function (m) {
+        if (!m || m.id !== attemptId || !pc) return;
+        pc.addIceCandidate(m.c).catch(function () {});
+      }).catch(function () {});
     });
 
     try {
       await pc.setRemoteDescription(offer.sdp);
       const ans = await pc.createAnswer();
       await pc.setLocalDescription(ans);
-      db.ref('sig/' + room + '/answer').set({
-        id: attemptId,
-        sdp: { type: 'answer', sdp: ans.sdp },
-        at: Date.now()
-      });
+      const blob = await MBCrypto.encrypt(SK, { id: attemptId, sdp: { type: 'answer', sdp: ans.sdp } });
+      await db.ref('sig/' + room + '/answer').set({ blob: blob });
     } catch (e) {
       setStatus('failed', 'خطأ في الإجابة: ' + e.message);
     }
   }
 
-  db.ref('sig/' + room + '/offer').on('value', function (snap) {
-    const o = snap.val();
-    if (!o || !o.sdp || o.id === attemptId) return;
-    answerOffer(o);
-  });
+  (async function initLink() {
+    PK = await MBCrypto.deriveKey(cfg.company, 'presence');
+    SK = await MBCrypto.deriveKey(cfg.pairing, 'signal');
+    await publishPresence();
+    setInterval(publishPresence, 20000);
+    db.ref('sig/' + room + '/offer').on('value', function (snap) {
+      const o = snap.val();
+      if (!o || !o.blob) return;
+      MBCrypto.decrypt(SK, o.blob).then(function (msg) {
+        if (!msg || !msg.sdp || msg.id === attemptId) return;
+        answerOffer(msg);
+      }).catch(function () {
+        setStatus('failed', 'وصل طلب مش مقروء — الكود مختلف عن اللي عند المدير.');
+      });
+    });
+  })().catch(function (e) { setStatus('failed', 'المفاتيح فشلت: ' + e.message); });
 
   // ---------- test simulator ----------
   if (TEST) {

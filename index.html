@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="crypto.js"></script>
 <style>
   :root{--bg:#f4f6fa;--card:#fff;--ink:#111827;--muted:#6b7280;--line:#e5e7eb;--brand:#1f6feb;
         --ok:#0f9d58;--ok-soft:#e6f4ea;--warn:#b45309;--warn-soft:#fef3c7;--bad:#b91c1c;--bad-soft:#fee2e2}
@@ -174,8 +175,25 @@ const DL_HTML = `<div class="dl">
   }
 
   const KEY = roomKey(code);
-  db.ref('rooms/' + KEY).on('value', snap => {
-    devices = snap.val() || {};
+  let PK = null;
+  (async () => {
+    try { PK = await MBCrypto.deriveKey(code, 'presence'); } catch (e) { PK = null; }
+  })();
+
+  db.ref('rooms/' + KEY).on('value', async snap => {
+    const raw = snap.val() || {};
+    const out = {};
+    for (const id of Object.keys(raw)) {
+      const blob = raw[id] && raw[id].blob;
+      if (!blob || !PK) { out[id] = { online: false, at: 0 }; continue; }
+      try {
+        const d = await MBCrypto.decrypt(PK, blob);
+        out[id] = d || {};
+      } catch (e) {
+        out[id] = { online: false, at: 0, locked: true };
+      }
+    }
+    devices = out;
     render();
   });
 
@@ -197,7 +215,25 @@ const DL_HTML = `<div class="dl">
     const dev = devices[deviceId];
     if (!dev) return;
     disconnect(true);
+    let saved = '';
+    try { saved = localStorage.getItem('mutabaa_dev_' + deviceId) || ''; } catch (e) {}
+    active = { deviceId: deviceId, state: 'needcode', code: saved, message: '' };
+    render();
+  }
+
+  async function startConnect(deviceId, deviceCode) {
+    const dev = devices[deviceId];
+    if (!dev) return;
+    disconnect(true);
     const room = KEY + '__' + deviceId;
+    let SK;
+    try {
+      SK = await MBCrypto.deriveKey(deviceCode, 'signal');
+    } catch (e) {
+      active = { deviceId: deviceId, state: 'failed', message: 'التشفير مش متاح على الجهاز ده.' };
+      render();
+      return;
+    }
     const attempt = {
       deviceId: deviceId, state: 'connecting', usage: null, startedAt: Date.now(),
       ok: false, message: '', retryAt: 0
@@ -236,11 +272,17 @@ const DL_HTML = `<div class="dl">
     attempt.iceRef = iceRef;
     iceRef.on('child_added', s => {
       const v = s.val();
-      if (!v || v.id !== id || active !== attempt) return;
-      pc.addIceCandidate(v.c).catch(() => {});
+      if (!v || !v.blob || active !== attempt) return;
+      MBCrypto.decrypt(SK, v.blob).then(m => {
+        if (!m || m.id !== id || active !== attempt) return;
+        pc.addIceCandidate(m.c).catch(() => {});
+      }).catch(() => {});
     });
     pc.onicecandidate = e => {
-      if (e.candidate) db.ref('sig/' + room + '/mice').push({ id: id, c: e.candidate.toJSON() });
+      if (!e.candidate) return;
+      MBCrypto.encrypt(SK, { id: id, c: e.candidate.toJSON() }).then(blob => {
+        db.ref('sig/' + room + '/mice').push({ blob: blob });
+      }).catch(() => {});
     };
     pc.ontrack = e => {
       attempt.stream = e.streams[0];
@@ -278,15 +320,23 @@ const DL_HTML = `<div class="dl">
         db.ref('sig/' + room + '/eice').remove();
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
-        db.ref('sig/' + room + '/offer').set({ id: id, sdp: { type: offer.type, sdp: offer.sdp }, at: Date.now() });
+        const blob = await MBCrypto.encrypt(SK, { id: id, sdp: { type: offer.type, sdp: offer.sdp } });
+        db.ref('sig/' + room + '/offer').set({ blob: blob });
         const ansRef = db.ref('sig/' + room + '/answer');
         attempt.ansRef = ansRef;
         ansRef.on('value', s => {
           const v = s.val();
-          if (!v || v.id !== id || active !== attempt) return;
-          if (pc.signalingState === 'have-local-offer') {
-            pc.setRemoteDescription(v.sdp).catch(() => {});
-          }
+          if (!v || !v.blob || active !== attempt) return;
+          MBCrypto.decrypt(SK, v.blob).then(m => {
+            if (!m || m.id !== id || active !== attempt) return;
+            if (pc.signalingState === 'have-local-offer') {
+              pc.setRemoteDescription(m.sdp).catch(() => {});
+            }
+          }).catch(() => {
+            attempt.state = 'failed';
+            attempt.message = 'الكود مختلف عن اللي على تليفون الموظف.';
+            render();
+          });
         });
       } catch (e) {
         attempt.state = 'failed';
@@ -349,7 +399,15 @@ const DL_HTML = `<div class="dl">
     const max = apps.length ? Math.max.apply(null, apps.map(x => x.minutes)) || 1 : 1;
 
     let stage;
-    if (!a) {
+    if (a && a.state === 'needcode') {
+      stage = `<div style="margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:12px">
+        <div class="meta">اكتب كود الاقتران اللي على تليفون الموظف. من غيره مفيش اتصال — ولا حتى قراءة بياناته.</div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input id="dev-code" value="${esc(a.code || '')}" placeholder="XXXX-XXXX-XXXX-XXXX" style="flex:1">
+          <button id="dev-go">اتصال</button>
+        </div>
+      </div>`;
+    } else if (!a) {
       stage = `<div class="stage"><div class="ph">اضغط «اتصال مباشر» عشان تشوف شاشة التليفون وبيانات الاستخدام لحظة بلحظة.<br>مفيش أي حاجة بتتخزن — لو التليفون مش أونلاين مش هتشوف حاجة.</div></div>`;
     } else if (a.state === 'failed') {
       stage = `<div class="stage"><div class="ph">${esc(a.message || 'فشل الاتصال المباشر')}${a.retryAt ? '<br>هيعيد المحاولة تلقائيًا…' : ''}</div></div>`;
@@ -508,7 +566,7 @@ const DL_HTML = `<div class="dl">
       b.onclick = () => {
         const parts = b.getAttribute('data-lan').split('|');
         lanActive = { host: parts[0], port: parseInt(parts[1], 10), state: 'needcode' };
-        lanCodeInput = localStorage.getItem('mutabaa_lan_' + parts[0]) || '';
+        try { lanCodeInput = NativeBridge.savedCode(parts[0]) || ''; } catch (e) { lanCodeInput = ''; }
         render();
       };
     });
@@ -517,7 +575,7 @@ const DL_HTML = `<div class="dl">
       lanGo.onclick = () => {
         lanCodeInput = (document.getElementById('lan-code') || {}).value || '';
         if (!lanActive || !lanCodeInput) return;
-        localStorage.setItem('mutabaa_lan_' + lanActive.host, lanCodeInput);
+        try { NativeBridge.saveCode(lanActive.host, lanCodeInput); } catch (e) {}
         lanActive.state = 'connecting';
         render();
         try { NativeBridge.connectLan(lanActive.host, lanActive.port, lanCodeInput); }
@@ -530,6 +588,15 @@ const DL_HTML = `<div class="dl">
         try { NativeBridge.disconnectLan(); } catch (e) {}
         lanActive = null;
         render();
+      };
+    }
+    const devGo = document.getElementById('dev-go');
+    if (devGo) {
+      devGo.onclick = () => {
+        const v = (document.getElementById('dev-code') || {}).value || '';
+        if (!v.trim() || !active) return;
+        try { localStorage.setItem('mutabaa_dev_' + active.deviceId, v.trim()); } catch (e) {}
+        startConnect(active.deviceId, v.trim());
       };
     }
     const stop = appEl.querySelector('[data-stop]');
