@@ -378,6 +378,10 @@ const DL_HTML = `<div class="dl">
     </div>`;
   }
 
+  let lanDevices = [];
+  function hasBridge() { return !!(window.NativeBridge && window.NativeBridge.lanList); }
+  window.lanUpdate = function (json) { try { lanDevices = JSON.parse(json) || []; render(); } catch (e) {} };
+
   function render() {
     const list = Object.keys(devices).map(id => ({ id: id, dev: devices[id] }));
     list.sort((x, y) => (y.dev.at || 0) - (x.dev.at || 0));
@@ -456,6 +460,13 @@ const DL_HTML = `<div class="dl">
     });
     const stop = appEl.querySelector('[data-stop]');
     if (stop) stop.onclick = () => disconnect();
+  }
+
+  if (hasBridge()) {
+    try { lanDevices = JSON.parse(NativeBridge.lanList()) || []; } catch (e) {}
+    setInterval(() => {
+      try { lanDevices = JSON.parse(NativeBridge.lanList()) || []; } catch (e) {}
+    }, 4000);
   }
 
   setInterval(render, 5000);
