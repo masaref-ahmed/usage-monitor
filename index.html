@@ -406,6 +406,21 @@ const DL_HTML = `<div class="dl">
       <div class="stat"><div class="k">نسبة النجاح المباشر</div><div class="v">${rate}<small>%</small></div></div>
     </div>`;
 
+    if (hasBridge()) {
+      html += `<div class="card" style="margin-bottom:14px">
+        <div class="row">
+          <h2>على نفس الشبكة — من غير إنترنت</h2>
+          <span class="badge ${lanDevices.length ? 'ok' : 'idle'}">${lanDevices.length} جهاز</span>
+        </div>
+        <div class="meta">البحث شغال على طول على الواي فاي. لو مفيش حاجة ظاهرة بعد شوية، ممكن الراوتر مانع الأجهزة تشوف بعض (AP isolation) — جرّب تقفل العزل من إعدادات الراوتر أو استخدم راوتر تاني.</div>
+        ${lanDevices.length ? `<div style="margin-top:10px;display:grid;gap:8px">` + lanDevices.map(d => `<div class="row" style="border:1px solid var(--line);border-radius:12px;padding:10px 12px">
+            <div><div style="font-weight:700;font-size:14px">${esc(d.employee || d.name || 'موظف')}</div>
+            <div class="meta">${esc(d.model || '')} · ${esc(d.host)}:${d.port}</div></div>
+            <button data-lan="http://${esc(d.host)}:${d.port}/">افتح</button>
+          </div>`).join('') + `</div>` : ''}
+      </div>`;
+    }
+
     if (!list.length) {
       html += `<div class="empty">مفيش تليفونات مسجّلة على الكود ده لحد دلوقتي.<br>افتح تطبيق «متابعة» على تليفون الموظف، اكتب كود الشركة واسم الموظف، وخلّي التطبيق شغال.</div>`;
     } else {
@@ -433,6 +448,11 @@ const DL_HTML = `<div class="dl">
     if (out) out.onclick = () => { localStorage.removeItem('mutabaa_code'); location.search = ''; };
     appEl.querySelectorAll('[data-connect]').forEach(b => {
       b.onclick = () => connect(b.getAttribute('data-connect'));
+    });
+    appEl.querySelectorAll('[data-lan]').forEach(b => {
+      b.onclick = () => {
+        try { NativeBridge.openLan(b.getAttribute('data-lan')); } catch (e) {}
+      };
     });
     const stop = appEl.querySelector('[data-stop]');
     if (stop) stop.onclick = () => disconnect();
