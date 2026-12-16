@@ -100,6 +100,28 @@
   function saveStats() {
     try { localStorage.setItem('mutabaa_stats_' + code, JSON.stringify(stats)); } catch (e) {}
   }
+
+  // Company code -> opaque room key, so database paths can't be guessed from a code.
+  function roomKey(code) {
+    var s = 'mutabaa:v1:' + String(code || '').toUpperCase();
+    var h1 = 0x811c9dc5, h2 = 0x9e3779b9;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      h1 = ((h1 ^ c) * 16777619) >>> 0;
+      h2 = (((h2 ^ c) * 2654435761) >>> 0) + i >>> 0;
+    }
+    return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
+  }
+  function newCompanyCode() {
+    var abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    var out = 'MB-';
+    for (var i = 0; i < 12; i++) {
+      if (i === 4 || i === 8) out += '-';
+      out += abc.charAt(Math.floor(Math.random() * abc.length));
+    }
+    return out;
+  }
+
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
   function mins(m) { m = Math.round(m || 0); if (m < 60) return m + ' د'; const h = Math.floor(m / 60), r = m % 60; return h + ' س' + (r ? ' ' + r + ' د' : ''); }
   function ago(ts) {
@@ -122,6 +144,7 @@ const DL_HTML = `<div class="dl">
       <p style="color:var(--muted);font-size:13.5px;margin:0 0 16px;line-height:1.8">اكتب كود الشركة اللي جالك مع التطبيق.</p>
       <input id="code" placeholder="مثال: DEMO-2026" autocomplete="off">
       <button id="go" style="width:100%;margin-top:10px;padding:12px">دخول</button>
+      <button id="newco" class="ghost" style="width:100%;margin-top:8px;padding:11px">أنشئ كود شركة جديد</button>
       ${msg ? `<p style="color:#b91c1c;margin-top:12px;font-size:13px">${esc(msg)}</p>` : ''}
     </div>`;
     document.getElementById('go').onclick = () => {
@@ -129,6 +152,11 @@ const DL_HTML = `<div class="dl">
       if (!v) return;
       localStorage.setItem('mutabaa_code', v);
       location.search = '?c=' + encodeURIComponent(v);
+    };
+    document.getElementById('newco').onclick = () => {
+      const c = newCompanyCode();
+      localStorage.setItem('mutabaa_code', c);
+      location.search = '?c=' + encodeURIComponent(c);
     };
     document.getElementById('code').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('go').click(); });
   }
@@ -143,7 +171,8 @@ const DL_HTML = `<div class="dl">
     return;
   }
 
-  db.ref('rooms/' + code).on('value', snap => {
+  const KEY = roomKey(code);
+  db.ref('rooms/' + KEY).on('value', snap => {
     devices = snap.val() || {};
     render();
   });
@@ -166,7 +195,7 @@ const DL_HTML = `<div class="dl">
     const dev = devices[deviceId];
     if (!dev) return;
     disconnect(true);
-    const room = code + '__' + deviceId;
+    const room = KEY + '__' + deviceId;
     const attempt = {
       deviceId: deviceId, state: 'connecting', usage: null, startedAt: Date.now(),
       ok: false, message: '', retryAt: 0
