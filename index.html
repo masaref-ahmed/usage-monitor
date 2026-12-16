@@ -55,6 +55,13 @@
   .bar i{display:block;height:100%;background:var(--brand)}
   .empty{background:var(--card);border:1px dashed var(--line);border-radius:18px;padding:34px;text-align:center;color:var(--muted);line-height:2}
   .foot{color:var(--muted);font-size:12px;text-align:center;margin-top:24px;line-height:1.9}
+  .dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+  .dl a{display:flex;flex-direction:column;gap:3px;text-decoration:none;background:var(--card);border:1px solid var(--line);
+        border-radius:16px;padding:14px 16px;color:var(--ink)}
+  .dl a b{font-size:15px;font-weight:800}
+  .dl a span{font-size:12px;color:var(--muted)}
+  .dl a.emp{border-color:#1f6feb33;background:linear-gradient(180deg,#f3f8ff,#ffffff)}
+  .dl a.mgr{border-color:#0f9d5833;background:linear-gradient(180deg,#f2fbf5,#ffffff)}
   .gate{max-width:380px;margin:12vh auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px}
   input{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-family:inherit;font-size:15px;background:#fbfcfe}
   @media(max-width:720px){.stats{grid-template-columns:repeat(2,1fr)}}
@@ -209,6 +216,7 @@
       if (st === 'connected') {
         attempt.state = 'connected';
         clearTimeout(attempt.timeout);
+        setTimeout(function () { labelPath(attempt); }, 800);
         render();
       } else if (st === 'failed') {
         attempt.state = 'failed';
@@ -252,6 +260,32 @@
     })();
   }
 
+  function isPrivate(addr) {
+    if (!addr) return false;
+    return /^10\./.test(addr) || /^192\.168\./.test(addr) ||
+           /^172\.(1[6-9]|2[0-9]|3[01])\./.test(addr) || /^169\.254\./.test(addr) ||
+           /\.local$/.test(addr) || addr === '::1' || /^fe80:/i.test(addr);
+  }
+
+  function labelPath(attempt) {
+    if (!attempt.pc) return;
+    attempt.pc.getStats().then(function (stats) {
+      var pair = null, cands = {};
+      stats.forEach(function (r) {
+        if (r.type === 'candidate-pair' && (r.state === 'succeeded' || r.selected) && (r.nominated || r.selected || r.state === 'succeeded')) pair = r;
+        if (r.type === 'local-candidate' || r.type === 'remote-candidate') cands[r.id] = r;
+      });
+      if (!pair) return;
+      var l = cands[pair.localCandidateId] || {}, r = cands[pair.remoteCandidateId] || {};
+      var lan = (l.candidateType === 'host' || r.candidateType === 'host' ||
+                 isPrivate(l.address) || isPrivate(r.address)) &&
+                l.candidateType !== 'relay' && r.candidateType !== 'relay';
+      attempt.path = lan ? 'lan' : 'stun';
+      attempt.pathNote = lan ? 'مباشر — نفس الشبكة' : 'مباشر عبر الإنترنت (STUN)';
+      render();
+    }).catch(function () {});
+  }
+
   function scheduleRetry(attempt) {
     if (!attempt.counted) { attempt.counted = true; stats.fail++; saveStats(); }
     clearTimeout(attempt.timeout);
@@ -266,7 +300,7 @@
   // ---------- render ----------
   function stateBadge(attempt) {
     if (!attempt) return '<span class="badge idle">مش متصل</span>';
-    if (attempt.state === 'connected') return '<span class="badge ok">اتصال مباشر</span>';
+    if (attempt.state === 'connected') return '<span class="badge ok">' + (attempt.path === 'lan' ? 'مباشر — نفس الشبكة' : 'اتصال مباشر') + '</span>';
     if (attempt.state === 'failed') return '<span class="badge bad">فشل الاتصال</span>';
     return '<span class="badge warn">بيتصل…</span>';
   }
@@ -302,7 +336,7 @@
         ${a ? '<button class="ghost" data-stop="1">قطع</button>' : ''}
       </div>
       ${a && a.state === 'failed' ? `<div class="note bad">${esc(a.message || '')}${a.retryAt ? ' — هيعيد المحاولة كل ٣٠ ثانية.' : ''}</div>` : ''}
-      ${a && a.state === 'connected' ? `<div class="note ok">اتصال مباشر شغال${a.usage && a.usage.sharing ? ' · الموظف مشارك الشاشة' : ' · الشاشة مش مشاركة'}${a.usage && a.usage.usage && !a.usage.usage.permission ? ' · صلاحية الاستخدام مقفولة على التليفون' : ''}</div>` : ''}
+      ${a && a.state === 'connected' ? `<div class="note ok">${esc(a.pathNote || 'اتصال مباشر شغال')}${a.usage && a.usage.sharing ? ' · الموظف مشارك الشاشة' : ' · الشاشة مش مشاركة'}${a.usage && a.usage.usage && !a.usage.usage.permission ? ' · صلاحية الاستخدام مقفولة على التليفون' : ''}</div>` : ''}
       ${stage}
       ${u ? `<div class="total"><b>${mins(u.totalMinutes)}</b><span>استخدام النهاردة</span></div>
         <div class="apps">${apps.map(x => `<div class="app"><div class="n">${esc(x.name)}</div><div class="m">${mins(x.minutes)}</div><div class="bar"><i style="width:${Math.max(4, Math.round(x.minutes / max * 100))}%"></i></div></div>`).join('') || '<div class="meta">مفيش استخدام مسجّل النهاردة.</div>'}</div>`
@@ -317,7 +351,12 @@
     const total = stats.ok + stats.fail;
     const rate = total ? Math.round(stats.ok / total * 100) : 0;
 
-    let html = `<header>
+    let html = `<div class="dl">
+      <a class="emp" href="mutabaa-employee-1.0.apk" download><b>نزّل تطبيق الموظف</b><span>APK · أندرويد ٦+ · بيتنصّب على تليفون الموظف</span></a>
+      <a class="mgr" href="mutabaa-manager-1.0.apk" download><b>نزّل تطبيق المدير</b><span>APK · أندرويد ٦+ · بيتنصّب على تليفون المدير</span></a>
+    </div>
+
+    <header>
       <div class="brand">
         <div class="logo">م</div>
         <div>
