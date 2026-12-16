@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة متابعة التليفونات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+  :root{--bg:#f4f6fa;--card:#fff;--ink:#111827;--muted:#6b7280;--line:#e5e7eb;--brand:#1f6feb;
+        --ok:#0f9d58;--ok-soft:#e6f4ea;--warn:#b45309;--warn-soft:#fef3c7;--bad:#b91c1c;--bad-soft:#fee2e2}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Tajawal',system-ui,Arial,sans-serif}
+  .wrap{max-width:1100px;margin:0 auto;padding:22px 16px 60px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:44px;height:44px;border-radius:13px;background:var(--brand);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:20px}
+  h1{font-size:20px;margin:0;font-weight:800}
+  .sub{color:var(--muted);font-size:13px;margin-top:2px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+  .stat .k{color:var(--muted);font-size:13px}
+  .stat .v{font-size:24px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+  .stat .v small{font-size:13px;font-weight:500;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .card h2{font-size:16px;margin:0;font-weight:700}
+  .meta{color:var(--muted);font-size:12.5px;margin-top:3px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .badge{font-size:12px;font-weight:700;border-radius:999px;padding:5px 10px;white-space:nowrap}
+  .badge.ok{background:var(--ok-soft);color:var(--ok)}
+  .badge.warn{background:var(--warn-soft);color:var(--warn)}
+  .badge.bad{background:var(--bad-soft);color:var(--bad)}
+  .badge.idle{background:#eef1f6;color:var(--muted)}
+  button{border:0;border-radius:12px;background:var(--brand);color:#fff;font-family:inherit;font-size:14px;font-weight:700;padding:10px 14px;cursor:pointer}
+  button.ghost{background:#eef1f6;color:var(--ink)}
+  button:disabled{opacity:.55;cursor:default}
+  .stage{margin-top:12px;background:#0b1220;border-radius:14px;min-height:200px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .stage video{width:100%;max-height:460px;display:block}
+  .stage .ph{color:#94a3b8;font-size:13px;padding:56px 18px;text-align:center;line-height:1.9}
+  .note{border-radius:12px;padding:9px 12px;font-size:12.5px;margin-top:10px;line-height:1.7}
+  .note.warn{background:var(--warn-soft);color:var(--warn)}
+  .note.bad{background:var(--bad-soft);color:var(--bad)}
+  .note.ok{background:var(--ok-soft);color:var(--ok)}
+  .total{display:flex;align-items:baseline;gap:6px;margin:12px 0 4px}
+  .total b{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+  .total span{color:var(--muted);font-size:13px}
+  .apps{margin-top:8px;display:flex;flex-direction:column;gap:8px}
+  .app{display:grid;grid-template-columns:1fr auto;gap:3px 10px}
+  .app .n{font-size:13.5px}
+  .app .m{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .bar{grid-column:1 / -1;height:6px;background:#eef1f6;border-radius:999px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--brand)}
+  .empty{background:var(--card);border:1px dashed var(--line);border-radius:18px;padding:34px;text-align:center;color:var(--muted);line-height:2}
+  .foot{color:var(--muted);font-size:12px;text-align:center;margin-top:24px;line-height:1.9}
+  .gate{max-width:380px;margin:12vh auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px}
+  input{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-family:inherit;font-size:15px;background:#fbfcfe}
+  @media(max-width:720px){.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+(function () {
+  const FB = {
+    apiKey: "AIzaSyDHxkVrapS1vGET1vWtP0w77EseOKtRWqE",
+    authDomain: "mutabaa-signal.firebaseapp.com",
+    databaseURL: "https://mutabaa-signal-default-rtdb.firebaseio.com",
+    projectId: "mutabaa-signal",
+    storageBucket: "mutabaa-signal.firebasestorage.app",
+    messagingSenderId: "943332657292",
+    appId: "1:943332657292:web:f40e6988c5196b0cbd93a9"
+  };
+  const ICE = [
+    { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] },
+    { urls: ["stun:stun.cloudflare.com:3478"] }
+  ];
+  const RETRY_MS = 30000;
+  const CONNECT_TIMEOUT = 25000;
+
+  const params = new URLSearchParams(location.search);
+  const code = (params.get('c') || localStorage.getItem('mutabaa_code') || '').toUpperCase();
+  const appEl = document.getElementById('app');
+
+  let db = null, devices = {}, active = null, stats = loadStats();
+
+  function loadStats() {
+    try { return JSON.parse(localStorage.getItem('mutabaa_stats_' + code) || '{"ok":0,"fail":0}'); }
+    catch (e) { return { ok: 0, fail: 0 }; }
+  }
+  function saveStats() {
+    try { localStorage.setItem('mutabaa_stats_' + code, JSON.stringify(stats)); } catch (e) {}
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function mins(m) { m = Math.round(m || 0); if (m < 60) return m + ' د'; const h = Math.floor(m / 60), r = m % 60; return h + ' س' + (r ? ' ' + r + ' د' : ''); }
+  function ago(ts) {
+    if (!ts) return 'مش معروف';
+    const s = Math.floor((Date.now() - ts) / 1000);
+    if (s < 60) return 'دلوقتي';
+    if (s < 3600) return 'من ' + Math.floor(s / 60) + ' دقيقة';
+    if (s < 86400) return 'من ' + Math.floor(s / 3600) + ' ساعة';
+    return 'من ' + Math.floor(s / 86400) + ' يوم';
+  }
+
+  function gate(msg) {
+    appEl.innerHTML = `<div class="gate">
+      <h1 style="font-size:19px;margin:0 0 6px">لوحة متابعة التليفونات</h1>
+      <p style="color:var(--muted);font-size:13.5px;margin:0 0 16px;line-height:1.8">اكتب كود الشركة اللي جالك مع التطبيق.</p>
+      <input id="code" placeholder="مثال: DEMO-2026" autocomplete="off">
+      <button id="go" style="width:100%;margin-top:10px;padding:12px">دخول</button>
+      ${msg ? `<p style="color:#b91c1c;margin-top:12px;font-size:13px">${esc(msg)}</p>` : ''}
+    </div>`;
+    document.getElementById('go').onclick = () => {
+      const v = document.getElementById('code').value.trim().toUpperCase();
+      if (!v) return;
+      localStorage.setItem('mutabaa_code', v);
+      location.search = '?c=' + encodeURIComponent(v);
+    };
+    document.getElementById('code').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('go').click(); });
+  }
+
+  if (!code) { gate(''); return; }
+
+  try {
+    firebase.initializeApp(FB);
+    db = firebase.database();
+  } catch (e) {
+    appEl.innerHTML = '<div class="empty">مش قادر أوصل لقناة الاتصال: ' + esc(e.message) + '</div>';
+    return;
+  }
+
+  db.ref('rooms/' + code).on('value', snap => {
+    devices = snap.val() || {};
+    render();
+  });
+
+  // ---------- connection ----------
+  function disconnect(silent) {
+    if (!active) return;
+    const a = active;
+    active = null;
+    clearTimeout(a.timeout);
+    clearTimeout(a.retry);
+    try { if (a.dc) a.dc.close(); } catch (e) {}
+    try { if (a.pc) a.pc.close(); } catch (e) {}
+    if (a.iceRef) a.iceRef.off();
+    if (a.ansRef) a.ansRef.off();
+    if (!silent) render();
+  }
+
+  function connect(deviceId) {
+    const dev = devices[deviceId];
+    if (!dev) return;
+    disconnect(true);
+    const room = code + '__' + deviceId;
+    const attempt = {
+      deviceId: deviceId, state: 'connecting', usage: null, startedAt: Date.now(),
+      ok: false, message: '', retryAt: 0
+    };
+    active = attempt;
+    render();
+
+    const id = Date.now();
+    attempt.id = id;
+    const pc = new RTCPeerConnection({ iceServers: ICE });
+    attempt.pc = pc;
+
+    const dc = pc.createDataChannel('data');
+    attempt.dc = dc;
+    dc.onopen = () => {
+      attempt.state = 'connected';
+      attempt.ok = true;
+      if (!attempt.counted) { attempt.counted = true; stats.ok++; saveStats(); }
+      dc.send(JSON.stringify({ type: 'want-usage' }));
+      render();
+    };
+    dc.onmessage = ev => {
+      try {
+        const m = JSON.parse(ev.data);
+        if (m && m.type === 'usage') { attempt.usage = m; attempt.lastAt = Date.now(); render(); }
+      } catch (e) {}
+    };
+    dc.onclose = () => {
+      if (active !== attempt) return;
+      attempt.state = 'failed';
+      attempt.message = 'القناة اتقفلت';
+      scheduleRetry(attempt);
+    };
+
+    const iceRef = db.ref('sig/' + room + '/eice');
+    attempt.iceRef = iceRef;
+    iceRef.on('child_added', s => {
+      const v = s.val();
+      if (!v || v.id !== id || active !== attempt) return;
+      pc.addIceCandidate(v.c).catch(() => {});
+    });
+    pc.onicecandidate = e => {
+      if (e.candidate) db.ref('sig/' + room + '/mice').push({ id: id, c: e.candidate.toJSON() });
+    };
+    pc.ontrack = e => {
+      attempt.stream = e.streams[0];
+      render();
+    };
+    pc.onconnectionstatechange = () => {
+      if (active !== attempt) return;
+      const st = pc.connectionState;
+      if (st === 'connected') {
+        attempt.state = 'connected';
+        clearTimeout(attempt.timeout);
+        render();
+      } else if (st === 'failed') {
+        attempt.state = 'failed';
+        attempt.message = 'مفيش مسار مباشر بين التليفون والمتصفح — الشبكة بتمنع الاتصال المباشر.';
+        scheduleRetry(attempt);
+      } else if (st === 'disconnected') {
+        attempt.message = 'الاتصال اتقطع، بيحاول تاني…';
+        render();
+      }
+    };
+
+    attempt.timeout = setTimeout(() => {
+      if (active === attempt && attempt.state !== 'connected') {
+        attempt.state = 'failed';
+        attempt.message = 'مفيش استجابة من التليفون في ٢٥ ثانية.';
+        scheduleRetry(attempt);
+      }
+    }, CONNECT_TIMEOUT);
+
+    (async () => {
+      try {
+        db.ref('sig/' + room + '/mice').remove();
+        db.ref('sig/' + room + '/eice').remove();
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        db.ref('sig/' + room + '/offer').set({ id: id, sdp: { type: offer.type, sdp: offer.sdp }, at: Date.now() });
+        const ansRef = db.ref('sig/' + room + '/answer');
+        attempt.ansRef = ansRef;
+        ansRef.on('value', s => {
+          const v = s.val();
+          if (!v || v.id !== id || active !== attempt) return;
+          if (pc.signalingState === 'have-local-offer') {
+            pc.setRemoteDescription(v.sdp).catch(() => {});
+          }
+        });
+      } catch (e) {
+        attempt.state = 'failed';
+        attempt.message = 'خطأ: ' + e.message;
+        scheduleRetry(attempt);
+      }
+    })();
+  }
+
+  function scheduleRetry(attempt) {
+    if (!attempt.counted) { attempt.counted = true; stats.fail++; saveStats(); }
+    clearTimeout(attempt.timeout);
+    attempt.retryAt = Date.now() + RETRY_MS;
+    render();
+    attempt.retry = setTimeout(() => {
+      if (active !== attempt) return;
+      connect(attempt.deviceId);
+    }, RETRY_MS);
+  }
+
+  // ---------- render ----------
+  function stateBadge(attempt) {
+    if (!attempt) return '<span class="badge idle">مش متصل</span>';
+    if (attempt.state === 'connected') return '<span class="badge ok">اتصال مباشر</span>';
+    if (attempt.state === 'failed') return '<span class="badge bad">فشل الاتصال</span>';
+    return '<span class="badge warn">بيتصل…</span>';
+  }
+
+  function deviceCard(deviceId, dev) {
+    const a = active && active.deviceId === deviceId ? active : null;
+    const online = dev.online && (Date.now() - (dev.at || 0) < 90000);
+    const u = a && a.usage ? a.usage.usage : null;
+    const apps = u && u.apps ? u.apps.slice(0, 6) : [];
+    const max = apps.length ? Math.max.apply(null, apps.map(x => x.minutes)) || 1 : 1;
+
+    let stage;
+    if (!a) {
+      stage = `<div class="stage"><div class="ph">اضغط «اتصال مباشر» عشان تشوف شاشة التليفون وبيانات الاستخدام لحظة بلحظة.<br>مفيش أي حاجة بتتخزن — لو التليفون مش أونلاين مش هتشوف حاجة.</div></div>`;
+    } else if (a.state === 'failed') {
+      stage = `<div class="stage"><div class="ph">${esc(a.message || 'فشل الاتصال المباشر')}${a.retryAt ? '<br>هيعيد المحاولة تلقائيًا…' : ''}</div></div>`;
+    } else if (a.state === 'connecting') {
+      stage = `<div class="stage"><div class="ph">بيحاول يوصل مباشر…<br>(بدون سيرفر ترحيل — لو الشبكة منعت، هقولك)</div></div>`;
+    } else {
+      stage = `<div class="stage" id="stage-${esc(deviceId)}"><div class="ph">متصل — بيستنى صورة الشاشة…</div></div>`;
+    }
+
+    return `<div class="card">
+      <div class="row">
+        <div>
+          <h2>${esc(dev.employee || 'موظف غير مسمّى')}</h2>
+          <div class="meta">${esc(dev.model || 'تليفون')} · ${online ? 'أونلاين' : 'آخر ظهور ' + esc(ago(dev.at))}</div>
+        </div>
+        ${stateBadge(a)}
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button data-connect="${esc(deviceId)}" ${a && a.state === 'connected' ? 'disabled' : ''}>${a && a.state === 'connected' ? 'متصل' : 'اتصال مباشر'}</button>
+        ${a ? '<button class="ghost" data-stop="1">قطع</button>' : ''}
+      </div>
+      ${a && a.state === 'failed' ? `<div class="note bad">${esc(a.message || '')}${a.retryAt ? ' — هيعيد المحاولة كل ٣٠ ثانية.' : ''}</div>` : ''}
+      ${a && a.state === 'connected' ? `<div class="note ok">اتصال مباشر شغال${a.usage && a.usage.sharing ? ' · الموظف مشارك الشاشة' : ' · الشاشة مش مشاركة'}${a.usage && a.usage.usage && !a.usage.usage.permission ? ' · صلاحية الاستخدام مقفولة على التليفون' : ''}</div>` : ''}
+      ${stage}
+      ${u ? `<div class="total"><b>${mins(u.totalMinutes)}</b><span>استخدام النهاردة</span></div>
+        <div class="apps">${apps.map(x => `<div class="app"><div class="n">${esc(x.name)}</div><div class="m">${mins(x.minutes)}</div><div class="bar"><i style="width:${Math.max(4, Math.round(x.minutes / max * 100))}%"></i></div></div>`).join('') || '<div class="meta">مفيش استخدام مسجّل النهاردة.</div>'}</div>`
+        : ''}
+    </div>`;
+  }
+
+  function render() {
+    const list = Object.keys(devices).map(id => ({ id: id, dev: devices[id] }));
+    list.sort((x, y) => (y.dev.at || 0) - (x.dev.at || 0));
+    const online = list.filter(x => x.dev.online && Date.now() - (x.dev.at || 0) < 90000).length;
+    const total = stats.ok + stats.fail;
+    const rate = total ? Math.round(stats.ok / total * 100) : 0;
+
+    let html = `<header>
+      <div class="brand">
+        <div class="logo">م</div>
+        <div>
+          <h1>لوحة متابعة التليفونات</h1>
+          <div class="sub">كود الشركة: ${esc(code)} · اتصال مباشر بدون سيرفر ترحيل</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="ghost" id="reset">تصفير العدّاد</button>
+        <button class="ghost" id="signout">تغيير الكود</button>
+      </div>
+    </header>
+
+    <div class="stats">
+      <div class="stat"><div class="k">تليفونات مسجّلة</div><div class="v">${list.length}</div></div>
+      <div class="stat"><div class="k">أونلاين دلوقتي</div><div class="v">${online}</div></div>
+      <div class="stat"><div class="k">اتصالات مباشرة نجحت</div><div class="v">${stats.ok}<small> / ${total}</small></div></div>
+      <div class="stat"><div class="k">نسبة النجاح المباشر</div><div class="v">${rate}<small>%</small></div></div>
+    </div>`;
+
+    if (!list.length) {
+      html += `<div class="empty">مفيش تليفونات مسجّلة على الكود ده لحد دلوقتي.<br>افتح تطبيق «متابعة» على تليفون الموظف، اكتب كود الشركة واسم الموظف، وخلّي التطبيق شغال.</div>`;
+    } else {
+      html += '<div class="grid">' + list.map(x => deviceCard(x.id, x.dev)).join('') + '</div>';
+    }
+
+    html += `<div class="foot">البيانات والشاشة بتيجي من التليفون على طول (WebRTC مباشر، STUN بس — مفيش TURN ولا سيرفر بيخزّن).<br>اللي بيتبعت: اسم التطبيق · المدة · وقت الفتح · إجمالي اليوم · صورة الشاشة وقت المشاركة. مش بيتبعت: رسائل، صور، موقع، مكالمات.</div>`;
+    appEl.innerHTML = html;
+
+    if (active && active.stream) {
+      const holder = document.getElementById('stage-' + active.deviceId);
+      if (holder) {
+        holder.innerHTML = '';
+        const v = document.createElement('video');
+        v.autoplay = true; v.playsInline = true; v.muted = true;
+        v.srcObject = active.stream;
+        holder.appendChild(v);
+        v.play().catch(() => {});
+      }
+    }
+
+    const resetBtn = document.getElementById('reset');
+    if (resetBtn) resetBtn.onclick = () => { stats = { ok: 0, fail: 0 }; saveStats(); render(); };
+    const out = document.getElementById('signout');
+    if (out) out.onclick = () => { localStorage.removeItem('mutabaa_code'); location.search = ''; };
+    appEl.querySelectorAll('[data-connect]').forEach(b => {
+      b.onclick = () => connect(b.getAttribute('data-connect'));
+    });
+    const stop = appEl.querySelector('[data-stop]');
+    if (stop) stop.onclick = () => disconnect();
+  }
+
+  setInterval(render, 5000);
+  render();
+})();
+</script>
+</body>
+</html>

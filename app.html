@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>متابعة — جهاز الموظف</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+  body{margin:0;background:#0b1220;color:#e2e8f0;font-family:Tajawal,system-ui,Arial,sans-serif}
+  #ui{padding:16px;max-width:520px;margin:0 auto}
+  #ui.hide{display:none}
+  h1{font-size:18px;margin:0 0 6px}
+  .st{font-size:14px;padding:8px 12px;border-radius:10px;background:#1e293b;display:inline-block;margin-bottom:10px}
+  .ok{color:#34d399}.bad{color:#f87171}.warn{color:#fbbf24}
+  canvas{display:block;width:100%;max-width:360px;margin:0 auto;background:#0b1220;border-radius:12px}
+  .row{font-size:13px;color:#94a3b8;margin-top:8px;line-height:1.8}
+  code{color:#cbd5e1}
+</style>
+</head>
+<body>
+<div id="ui">
+  <h1>جهاز الموظف — قناة مباشرة</h1>
+  <div class="st" id="state">بيتصل…</div>
+  <div class="row" id="who"></div>
+  <div class="row" id="diag"></div>
+  <div class="row">الصفحة دي هي اللي بتفتح القناة المباشرة. البيانات بتتبعت من التليفون للمدير على طول، ومفيش أي حاجة بتتخزن في النص.</div>
+</div>
+<canvas id="screen" width="360" height="740"></canvas>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search);
+  const TEST = q.get('test') === '1';
+  const SHOW_UI = q.get('ui') !== '0';
+
+  const FB = {
+    apiKey: "AIzaSyDHxkVrapS1vGET1vWtP0w77EseOKtRWqE",
+    authDomain: "mutabaa-signal.firebaseapp.com",
+    databaseURL: "https://mutabaa-signal-default-rtdb.firebaseio.com",
+    projectId: "mutabaa-signal",
+    storageBucket: "mutabaa-signal.firebasestorage.app",
+    messagingSenderId: "943332657292",
+    appId: "1:943332657292:web:f40e6988c5196b0cbd93a9"
+  };
+  const ICE = [
+    { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] },
+    { urls: ["stun:stun.cloudflare.com:3478"] }
+  ];
+
+  let cfg = {
+    company: (q.get('c') || 'DEMO-2026').toUpperCase(),
+    deviceId: q.get('d') || ('dev-' + Math.random().toString(36).slice(2, 10)),
+    employee: q.get('e') || (TEST ? 'موظف تجريبي' : ''),
+    model: q.get('m') || (TEST ? 'متصفح تجربة' : 'Android')
+  };
+  try {
+    if (window.NativeBridge && window.NativeBridge.getConfig) {
+      Object.assign(cfg, JSON.parse(window.NativeBridge.getConfig()));
+      cfg.company = (cfg.company || '').toUpperCase();
+    }
+  } catch (e) {}
+
+  const elState = document.getElementById('state');
+  const elWho = document.getElementById('who');
+  const elDiag = document.getElementById('diag');
+  if (!SHOW_UI) document.getElementById('ui').classList.add('hide');
+  elWho.textContent = (cfg.employee || 'بدون اسم') + ' · ' + (cfg.model || '') + ' · ' + cfg.deviceId;
+
+  const canvas = document.getElementById('screen');
+  const ctx = canvas.getContext('2d');
+  let sharing = false;
+
+  function drawPlaceholder(txt) {
+    ctx.fillStyle = '#0b1220';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '18px Tajawal, Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(txt || 'الشاشة مش مشاركة', canvas.width / 2, canvas.height / 2);
+  }
+  drawPlaceholder();
+
+  window.mutabaaFrame = function (dataUrl) {
+    const img = new Image();
+    img.onload = function () {
+      if (!sharing) return;
+      if (canvas.width !== img.width || canvas.height !== img.height) {
+        canvas.width = img.width;
+        canvas.height = img.height;
+      }
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    };
+    img.src = dataUrl;
+  };
+  window.mutabaaSharing = function (v) {
+    sharing = !!v;
+    if (!sharing) drawPlaceholder();
+  };
+
+  let usage = { permission: false, permissionReason: '', apps: [], totalMinutes: 0 };
+  window.mutabaaUsage = function (json) {
+    try { usage = JSON.parse(json); } catch (e) {}
+    sendUsage();
+  };
+  function currentUsage() {
+    if (window.NativeBridge && window.NativeBridge.getUsage) {
+      try { return JSON.parse(window.NativeBridge.getUsage()); } catch (e) {}
+    }
+    return usage;
+  }
+
+  function setStatus(s, note) {
+    const map = {
+      connecting: ['بيتصل بالمدير…', 'warn'],
+      connected: ['متصل مباشر — البيانات بتبعت', 'ok'],
+      failed: ['الاتصال المباشر فشل', 'bad'],
+      idle: ['مستني طلب من المدير', '']
+    };
+    const m = map[s] || [s, ''];
+    elState.textContent = m[0];
+    elState.className = 'st ' + m[1];
+    if (note) elDiag.textContent = note;
+    try { if (window.NativeBridge && window.NativeBridge.status) window.NativeBridge.status(s, note || ''); } catch (e) {}
+  }
+  setStatus('idle');
+
+  // ---------- firebase ----------
+  let db = null;
+  try {
+    firebase.initializeApp(FB);
+    db = firebase.database();
+  } catch (e) {
+    setStatus('failed', 'Firebase: ' + e.message);
+    return;
+  }
+
+  const room = cfg.company + '__' + cfg.deviceId;
+  const meRef = db.ref('rooms/' + cfg.company + '/' + cfg.deviceId);
+  try {
+    meRef.onDisconnect().update({ online: false, at: firebase.database.ServerValue.TIMESTAMP });
+    meRef.update({ employee: cfg.employee, model: cfg.model, online: true, at: Date.now(), app: 'employee' });
+    setInterval(function () {
+      meRef.update({ online: true, at: Date.now(), employee: cfg.employee, model: cfg.model });
+    }, 20000);
+  } catch (e) {}
+
+  let pc = null, dc = null, attemptId = 0, iceRef = null, mgrIceRef = null;
+
+  function cleanup() {
+    try { if (dc) dc.close(); } catch (e) {}
+    try { if (pc) pc.close(); } catch (e) {}
+    dc = null; pc = null;
+    if (iceRef) { iceRef.off(); iceRef = null; }
+    if (mgrIceRef) { mgrIceRef.off(); mgrIceRef = null; }
+  }
+
+  function sendUsage() {
+    if (!dc || dc.readyState !== 'open') return;
+    try {
+      dc.send(JSON.stringify({
+        type: 'usage',
+        at: Date.now(),
+        employee: cfg.employee,
+        model: cfg.model,
+        deviceId: cfg.deviceId,
+        sharing: sharing,
+        usage: currentUsage()
+      }));
+    } catch (e) {}
+  }
+
+  async function answerOffer(offer) {
+    attemptId = offer.id;
+    cleanup();
+    setStatus('connecting');
+    db.ref('sig/' + room + '/eice').remove();
+
+    pc = new RTCPeerConnection({ iceServers: ICE });
+    const stream = canvas.captureStream(4);
+    pc.addTrack(stream.getVideoTracks()[0], stream);
+
+    iceRef = db.ref('sig/' + room + '/eice');
+    pc.onicecandidate = function (e) {
+      if (e.candidate) iceRef.push({ id: attemptId, c: e.candidate.toJSON() });
+    };
+    pc.ondatachannel = function (e) {
+      dc = e.channel;
+      dc.onopen = function () { setStatus('connected', 'قناة البيانات اتفتحت'); sendUsage(); };
+      dc.onclose = function () { setStatus('idle'); };
+      dc.onmessage = function (ev) {
+        try {
+          const m = JSON.parse(ev.data);
+          if (m && m.type === 'want-usage') sendUsage();
+        } catch (err) {}
+      };
+    };
+    pc.onconnectionstatechange = function () {
+      if (!pc) return;
+      if (pc.connectionState === 'connected') setStatus('connected', 'ICE: ' + pc.iceConnectionState);
+      else if (pc.connectionState === 'failed') setStatus('failed', 'مفيش مسار مباشر بين التليفون والمتصفح');
+      else if (pc.connectionState === 'connecting') setStatus('connecting');
+    };
+
+    mgrIceRef = db.ref('sig/' + room + '/mice');
+    mgrIceRef.on('child_added', function (s) {
+      const v = s.val();
+      if (!v || v.id !== attemptId || !pc) return;
+      pc.addIceCandidate(v.c).catch(function () {});
+    });
+
+    try {
+      await pc.setRemoteDescription(offer.sdp);
+      const ans = await pc.createAnswer();
+      await pc.setLocalDescription(ans);
+      db.ref('sig/' + room + '/answer').set({
+        id: attemptId,
+        sdp: { type: 'answer', sdp: ans.sdp },
+        at: Date.now()
+      });
+    } catch (e) {
+      setStatus('failed', 'خطأ في الإجابة: ' + e.message);
+    }
+  }
+
+  db.ref('sig/' + room + '/offer').on('value', function (snap) {
+    const o = snap.val();
+    if (!o || !o.sdp || o.id === attemptId) return;
+    answerOffer(o);
+  });
+
+  // ---------- test simulator ----------
+  if (TEST) {
+    sharing = true;
+    const names = ['WhatsApp', 'Facebook', 'Chrome', 'YouTube', 'الكاميرا', 'Gmail'];
+    setInterval(function () {
+      const apps = names.map(function (n, i) {
+        return {
+          name: n,
+          minutes: Math.round(6 + Math.random() * 45),
+          launches: Math.round(1 + Math.random() * 12),
+          lastUsed: Date.now() - i * 60000
+        };
+      });
+      const total = apps.reduce(function (s, a) { return s + a.minutes; }, 0);
+      usage = { permission: true, permissionReason: '', apps: apps, totalMinutes: total };
+      sendUsage();
+    }, 5000);
+
+    let tick = 0;
+    setInterval(function () {
+      tick++;
+      const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      g.addColorStop(0, '#0f172a'); g.addColorStop(1, '#1e293b');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 46px Arial'; ctx.textAlign = 'center';
+      const d = new Date();
+      ctx.fillText(d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'), canvas.width / 2, 90);
+      ctx.font = '16px Arial'; ctx.fillStyle = '#94a3b8';
+      ctx.fillText('شاشة تجريبية — ' + tick, canvas.width / 2, 120);
+      const icons = ['#25d366', '#1877f2', '#ea4335', '#ff0000', '#f59e0b', '#0ea5e9'];
+      for (let i = 0; i < 12; i++) {
+        const cx = 55 + (i % 4) * 85, cy = 190 + Math.floor(i / 4) * 100;
+        ctx.beginPath();
+        ctx.fillStyle = icons[i % icons.length];
+        ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(20, canvas.height - 120, canvas.width - 40, 90);
+      ctx.fillStyle = '#94a3b8'; ctx.font = '15px Arial';
+      ctx.fillText('مكالمة واردة · ٠١٠٠٢٢٣٣٤٤٥٥', canvas.width / 2, canvas.height - 70);
+    }, 1000);
+  }
+})();
+</script>
+</body>
+</html>
