@@ -111,8 +111,13 @@
     return 'من ' + Math.floor(s / 86400) + ' يوم';
   }
 
+const DL_HTML = `<div class="dl">
+      <a class="emp" href="mutabaa-employee-1.0.apk" download><b>نزّل تطبيق الموظف</b><span>APK · أندرويد ٦+ · بيتنصّب على تليفون الموظف</span></a>
+      <a class="mgr" href="mutabaa-manager-1.0.apk" download><b>نزّل تطبيق المدير</b><span>APK · أندرويد ٦+ · بيتنصّب على تليفون المدير</span></a>
+    </div>`;
+
   function gate(msg) {
-    appEl.innerHTML = `<div class="gate">
+    appEl.innerHTML = DL_HTML + `<div class="gate">
       <h1 style="font-size:19px;margin:0 0 6px">لوحة متابعة التليفونات</h1>
       <p style="color:var(--muted);font-size:13.5px;margin:0 0 16px;line-height:1.8">اكتب كود الشركة اللي جالك مع التطبيق.</p>
       <input id="code" placeholder="مثال: DEMO-2026" autocomplete="off">
@@ -351,12 +356,7 @@
     const total = stats.ok + stats.fail;
     const rate = total ? Math.round(stats.ok / total * 100) : 0;
 
-    let html = `<div class="dl">
-      <a class="emp" href="mutabaa-employee-1.0.apk" download><b>نزّل تطبيق الموظف</b><span>APK · أندرويد ٦+ · بيتنصّب على تليفون الموظف</span></a>
-      <a class="mgr" href="mutabaa-manager-1.0.apk" download><b>نزّل تطبيق المدير</b><span>APK · أندرويد ٦+ · بيتنصّب على تليفون المدير</span></a>
-    </div>
-
-    <header>
+    let html = DL_HTML + `<header>
       <div class="brand">
         <div class="logo">م</div>
         <div>
