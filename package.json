@@ -1,0 +1,13 @@
+{
+  "name": "usage-monitor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Employee phone usage monitor: device reports + company dashboard + live screen",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

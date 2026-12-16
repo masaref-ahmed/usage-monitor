@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة متابعة التليفونات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4f6fa; --card:#ffffff; --ink:#111827; --muted:#6b7280; --line:#e5e7eb;
+    --brand:#1f6feb; --brand-soft:#e8f0fe; --ok:#0f9d58; --ok-soft:#e6f4ea;
+    --warn:#b45309; --warn-soft:#fef3c7; --bad:#b91c1c; --bad-soft:#fee2e2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Tajawal',system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+  .wrap{max-width:1080px;margin:0 auto;padding:22px 16px 60px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:44px;height:44px;border-radius:13px;background:var(--brand);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:20px}
+  h1{font-size:21px;margin:0;font-weight:800}
+  .sub{color:var(--muted);font-size:13px;margin-top:2px}
+  .pill{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:7px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+  .stat .k{color:var(--muted);font-size:13px}
+  .stat .v{font-size:26px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+  .stat .v small{font-size:13px;font-weight:500;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 16px 12px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .card h2{font-size:16px;margin:0;font-weight:700}
+  .card .meta{color:var(--muted);font-size:12.5px;margin-top:3px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .badge{font-size:12px;font-weight:700;border-radius:999px;padding:5px 10px;white-space:nowrap}
+  .badge.ok{background:var(--ok-soft);color:var(--ok)}
+  .badge.warn{background:var(--warn-soft);color:var(--warn)}
+  .badge.bad{background:var(--bad-soft);color:var(--bad)}
+  .total{display:flex;align-items:baseline;gap:6px;margin:14px 0 6px}
+  .total b{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+  .total span{color:var(--muted);font-size:13px}
+  .apps{margin-top:8px;display:flex;flex-direction:column;gap:9px}
+  .app{display:grid;grid-template-columns:1fr auto;gap:4px 10px}
+  .app .n{font-size:13.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .app .m{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .bar{grid-column:1 / -1;height:6px;background:#eef1f6;border-radius:999px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--brand);border-radius:999px}
+  .empty{background:var(--card);border:1px dashed var(--line);border-radius:18px;padding:34px;text-align:center;color:var(--muted)}
+  .note{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:9px 12px;font-size:12.5px;margin-top:10px;line-height:1.6}
+  .foot{color:var(--muted);font-size:12px;text-align:center;margin-top:26px;line-height:1.8}
+  .live{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:16px}
+  .live .head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .live h2{font-size:17px;margin:0;font-weight:800}
+  .live .cap{color:var(--muted);font-size:12.5px}
+  select{font-family:inherit;font-size:14px;padding:8px 12px;border-radius:11px;border:1px solid var(--line);background:#fbfcfe;color:var(--ink)}
+  .stage{margin-top:12px;display:flex;justify-content:center;background:#0b1220;border-radius:14px;min-height:220px;align-items:center;overflow:hidden}
+  .stage img{display:block;max-height:520px;max-width:100%;border-radius:10px}
+  .stage .ph{color:#94a3b8;font-size:13.5px;padding:60px 20px;text-align:center;line-height:1.8}
+  .liveon{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--ok);background:var(--ok-soft);border-radius:999px;padding:5px 10px}
+  .gate{max-width:380px;margin:12vh auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px}
+  .gate h1{font-size:19px;margin-bottom:6px}
+  .gate p{color:var(--muted);font-size:13.5px;margin:0 0 16px;line-height:1.7}
+  input{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-family:inherit;font-size:15px;background:#fbfcfe}
+  button{width:100%;margin-top:10px;padding:12px;border:0;border-radius:12px;background:var(--brand);color:#fff;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
+  button:active{transform:translateY(1px)}
+  @media(max-width:720px){.stats{grid-template-columns:repeat(2,1fr)}h1{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+const params = new URLSearchParams(location.search);
+const code = (params.get('c') || '').toUpperCase();
+const appEl = document.getElementById('app');
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function mins(m){m=Math.round(m||0);if(m<60)return m+' د';const h=Math.floor(m/60),r=m%60;return h+' س'+(r?' '+r+' د':'');}
+function ago(ts){
+  if(!ts) return 'ولا مرة';
+  const s=Math.floor((Date.now()-ts)/1000);
+  if(s<60) return 'دلوقتي';
+  if(s<3600) return 'من '+Math.floor(s/60)+' دقيقة';
+  if(s<86400) return 'من '+Math.floor(s/3600)+' ساعة';
+  return 'من '+Math.floor(s/86400)+' يوم';
+}
+const STALE_MS = 3*60*60*1000;
+let selected = null;
+let lastDevices = [];
+let lastScreenAt = 0;
+
+function gate(msg){
+  appEl.innerHTML = `<div class="gate">
+    <h1>لوحة متابعة التليفونات</h1>
+    <p>اكتب كود الشركة اللي جالك مع التطبيق.</p>
+    <input id="code" placeholder="مثال: DEMO-2026" autocomplete="off">
+    <button id="go">دخول</button>
+    ${msg?`<p style="color:#b91c1c;margin-top:12px">${esc(msg)}</p>`:''}
+  </div>`;
+  document.getElementById('go').onclick = () => {
+    const v = document.getElementById('code').value.trim().toUpperCase();
+    if(v) location.search = '?c='+encodeURIComponent(v);
+  };
+  document.getElementById('code').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('go').click(); });
+}
+
+async function tick(){
+  if(!code){ gate(''); return; }
+  let data;
+  try{
+    const r = await fetch('/api/summary?c='+encodeURIComponent(code));
+    if(r.status===404){ gate('الكود مش موجود.'); return; }
+    data = await r.json();
+  }catch(e){
+    appEl.innerHTML = '<div class="empty">مش قادر أوصل للسيرفر. جرّب تحديث الصفحة.</div>';
+    return;
+  }
+  render(data);
+}
+
+function render(d){
+  const devs = d.devices || [];
+  const now = Date.now();
+  const live = devs.filter(x => x.lastSeen && now - x.lastSeen < STALE_MS && x.permission);
+  const stopped = devs.filter(x => !x.permission);
+  const totalMin = devs.reduce((s,x)=> s + (x.today? x.today.totalMinutes:0), 0);
+
+  let html = `<header>
+    <div class="brand">
+      <div class="logo">م</div>
+      <div>
+        <h1>${esc(d.name || 'لوحة متابعة التليفونات')}</h1>
+        <div class="sub">كود الشركة: ${esc(d.code)} · تحديث تلقائي كل ٣٠ ثانية</div>
+      </div>
+    </div>
+    <div class="pill"><span class="dot"></span>${devs.length} تليفون مسجّل</div>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><div class="k">تليفونات بتعمل تقارير</div><div class="v">${live.length}<small> / ${devs.length}</small></div></div>
+    <div class="stat"><div class="k">صلاحية متوقفة</div><div class="v">${stopped.length}</div></div>
+    <div class="stat"><div class="k">إجمالي استخدام النهاردة</div><div class="v">${Math.round(totalMin/60)}<small> ساعة</small></div></div>
+    <div class="stat"><div class="k">آخر تحديث للصفحة</div><div class="v" style="font-size:17px">${new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}</div></div>
+  </div>`;
+
+  if(devs.length){
+    if(!selected || !devs.some(x=>x.id===selected)) {
+      const withScreen = devs.filter(x=>x.screenAt);
+      selected = (withScreen[0]||devs[0]).id;
+    }
+    const cur = devs.find(x=>x.id===selected);
+    lastScreenAt = cur ? cur.screenAt||0 : 0;
+    html += `<div class="live">
+      <div class="head">
+        <div>
+          <h2>الشاشة المباشرة</h2>
+          <div class="cap" id="livecap">${liveCaption()}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <select id="devsel">${devs.map(x=>`<option value="${esc(x.id)}"${x.id===selected?' selected':''}>${esc(x.employee||x.id)}</option>`).join('')}</select>
+          <span class="liveon">● بث</span>
+        </div>
+      </div>
+      <div class="stage" id="stage">${stageInner()}</div>
+    </div>`;
+  }
+
+  if(!devs.length){
+    html += `<div class="empty">لسه مفيش تليفون بعت تقرير.<br>افتح التطبيق على تليفون الموظف، فعّل الصلاحية، واضغط «إرسال الآن».</div>`;
+  } else {
+    html += '<div class="grid">';
+    for(const x of devs){
+      const stale = !x.lastSeen || now - x.lastSeen > STALE_MS;
+      const badge = !x.permission
+        ? `<span class="badge bad">الصلاحية متوقفة</span>`
+        : stale ? `<span class="badge warn">مش بيبعت</span>`
+        : `<span class="badge ok">شغال</span>`;
+      const apps = (x.today && x.today.apps) ? x.today.apps.slice(0,5) : [];
+      const max = apps.length ? Math.max(...apps.map(a=>a.minutes)) || 1 : 1;
+      html += `<div class="card">
+        <div class="row">
+          <div>
+            <h2>${esc(x.employee || 'موظف غير مسمّى')}</h2>
+            <div class="meta">${esc(x.model||'تليفون')}${x.os?' · أندرويد '+esc(x.os):''} · آخر اتصال ${esc(ago(x.lastSeen))}</div>
+          </div>
+          ${badge}
+        </div>
+        <div class="total"><b>${mins(x.today? x.today.totalMinutes : 0)}</b><span>استخدام النهاردة</span></div>
+        ${!x.permission ? `<div class="note">التليفون مش بيبعت: ${esc(x.permissionReason || 'صلاحية «الوصول للاستخدام» مقفولة')}</div>` : (stale? `<div class="note">مفيش تقرير من أكتر من ٣ ساعات — يمكن التطبيق مقفول أو التليفون مقفول.</div>` : '')}
+        ${apps.length? `<div class="apps">${apps.map(a=>`
+          <div class="app"><div class="n">${esc(a.name)}</div><div class="m">${mins(a.minutes)}</div>
+          <div class="bar"><i style="width:${Math.max(4,Math.round(a.minutes/max*100))}%"></i></div></div>`).join('')}</div>`
+          : `<div class="meta" style="margin-top:6px">مفيش استخدام مسجّل النهاردة.</div>`}
+      </div>`;
+    }
+    html += '</div>';
+  }
+
+  html += `<div class="foot">التطبيق بيسجّل: اسم التطبيق · مدة الاستخدام · وقت الفتح · إجمالي اليوم.<br>مش بيسجّل: محتوى الشاشة، الرسائل، الصور، الموقع، المكالمات.</div>`;
+  appEl.innerHTML = html;
+}
+
+function liveCaption(){
+  if(!lastScreenAt) return 'مفيش مشاركة شاشة من التليفون ده لحد دلوقتي.';
+  return 'آخر إطار وصل '+ago(lastScreenAt)+' · بيتحدّث كل ثانيتين';
+}
+function stageInner(){
+  if(!lastScreenAt) return '<div class="ph">الموظف لسه مفتحش «مشاركة الشاشة» من التطبيق.<br>المشاركة بتبان له بإشعار على تليفونه وبيقدر يوقفها في أي وقت.</div>';
+  return `<img id="liveimg" src="/api/screen?c=${encodeURIComponent(code)}&d=${encodeURIComponent(selected)}&t=${Date.now()}" alt="screen" onerror="this.style.display='none';this.parentNode.innerHTML='<div class=&quot;ph&quot;>مفيش إطار حالياً — يمكن المشاركة وقفت.</div>'">`;
+}
+document.addEventListener('change', e => {
+  if(e.target && e.target.id==='devsel'){ selected = e.target.value; tick(); }
+});
+setInterval(()=>{
+  const img = document.getElementById('liveimg');
+  if(img && selected) img.src = '/api/screen?c='+encodeURIComponent(code)+'&d='+encodeURIComponent(selected)+'&t='+Date.now();
+  const cap = document.getElementById('livecap');
+  if(cap) cap.textContent = liveCaption();
+}, 2000);
+
+tick();
+setInterval(tick, 15000);
+</script>
+</body>
+</html>
