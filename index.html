@@ -135,9 +135,17 @@
   }
 
 const DL_HTML = `<div class="dl">
-      <div style="grid-column:1/-1;background:#fef3c7;color:#b45309;border-radius:16px;padding:14px 16px;font-size:13.5px;line-height:1.8">
-        <b>النسخ المنشورة موقوفة مؤقتًا لحد ما التحديث الأمني يخلص.</b><br>
-        وضع الاتصال على نفس الشبكة في النسخة الحالية بيفتح بيانات الاستخدام وصورة الشاشة لأي جهاز على نفس الواي فاي من غير كلمة سر. متستخدمهوش على شبكة مشتركة (مكتب/كافيه)، ولو التطبيق متثبت على تليفون: اقفله أو شيله لحد ما ننشر النسخة الآمنة.
+      <a class="emp" href="mutabaa-employee.apk">
+        <b>نزّل تطبيق الموظف</b>
+        <span>الإصدار ٢.٣ — يتثبت على تليفون الموظف</span>
+      </a>
+      <a class="mgr" href="mutabaa-manager.apk">
+        <b>نزّل تطبيق المدير</b>
+        <span>الإصدار ٢.٣ — يتثبت على تليفون المدير</span>
+      </a>
+      <div style="grid-column:1/-1;background:#eef1f6;color:#374151;border-radius:16px;padding:12px 14px;font-size:13px;line-height:1.8">
+        الإصدار ٢.٣: كود الاقتران بقى ١٢ حرف في ٤ مجموعات — دوس عليه على تليفون الموظف عشان ينسخ، والصقه على تليفون المدير.
+        الاتصال على نفس الشبكة مشفّر ومحتاج الكود. لو عندك نسخة أقدم متثبتة، شيلها الأول.
       </div>
     </div>`;
 
@@ -403,7 +411,7 @@ const DL_HTML = `<div class="dl">
       stage = `<div style="margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:12px">
         <div class="meta">اكتب كود الاقتران اللي على تليفون الموظف. من غيره مفيش اتصال — ولا حتى قراءة بياناته.</div>
         <div style="display:flex;gap:8px;margin-top:8px">
-          <input id="dev-code" value="${esc(a.code || '')}" placeholder="XXXX-XXXX-XXXX-XXXX" style="flex:1">
+          <input id="dev-code" value="${esc(a.code || '')}" placeholder="XXX-XXX-XXX-XXX" style="flex:1">
           <button id="dev-go">اتصال</button>
         </div>
       </div>`;
@@ -470,7 +478,7 @@ const DL_HTML = `<div class="dl">
     if (d.state === 'needcode') {
       inner = `<div class="meta" style="margin-top:10px;font-weight:700;color:#111827">كود الاقتران من تليفون الموظف</div>
         <div style="display:flex;gap:8px;margin-top:8px">
-          <input id="lan-code" value="${esc(lanCodeInput)}" placeholder="XXXX-XXXX-XXXX-XXXX" style="flex:1;font-family:monospace;font-size:17px;letter-spacing:.08em;text-align:center;direction:ltr">
+          <input id="lan-code" value="${esc(lanCodeInput)}" placeholder="XXX-XXX-XXX-XXX" style="flex:1;font-family:monospace;font-size:17px;letter-spacing:.08em;text-align:center;direction:ltr">
           <button id="lan-go">اتصال</button>
         </div>
         <div class="meta" style="margin-top:6px">الكود بيظهر على شاشة تليفون الموظف تحت عنوان «كود الاقتران».</div>`;
@@ -503,7 +511,7 @@ const DL_HTML = `<div class="dl">
         <div class="logo">م</div>
         <div>
           <h1>لوحة متابعة التليفونات</h1>
-          <div class="sub">كود الشركة: ${esc(code)} · الإصدار ٢.٢</div>
+          <div class="sub">كود الشركة: ${esc(code)} · الإصدار ٢.٣</div>
         </div>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
@@ -571,10 +579,17 @@ const DL_HTML = `<div class="dl">
         render();
       };
     });
+    const lanCodeEl = document.getElementById('lan-code');
+    if (lanCodeEl) {
+      lanCodeEl.addEventListener('input', () => {
+        const raw = lanCodeEl.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 12);
+        lanCodeEl.value = raw.replace(/(.{3})(?=.)/g, '$1-');
+      });
+    }
     const lanGo = document.getElementById('lan-go');
     if (lanGo) {
       lanGo.onclick = () => {
-        lanCodeInput = (document.getElementById('lan-code') || {}).value || '';
+        lanCodeInput = ((document.getElementById('lan-code') || {}).value || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
         if (!lanActive || !lanCodeInput) return;
         try { NativeBridge.saveCode(lanActive.host, lanCodeInput); } catch (e) {}
         lanActive.state = 'connecting';
