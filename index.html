@@ -135,17 +135,9 @@
   }
 
 const DL_HTML = `<div class="dl">
-      <a class="emp" href="mutabaa-employee.apk">
-        <b>نزّل تطبيق الموظف</b>
-        <span>الإصدار ٢.١ — يتثبت على تليفون الموظف</span>
-      </a>
-      <a class="mgr" href="mutabaa-manager.apk">
-        <b>نزّل تطبيق المدير</b>
-        <span>الإصدار ٢.١ — يتثبت على تليفون المدير</span>
-      </a>
-      <div style="grid-column:1/-1;background:#eef1f6;color:#374151;border-radius:16px;padding:12px 14px;font-size:13px;line-height:1.8">
-        الإصدار ٢.١: الاتصال على نفس الشبكة بقى مشفّر ومحتاج كود اقتران من تليفون الموظف.
-        لو عندك نسخة قديمة متثبتة، شيلها الأول (التطبيقين الجداد متوقّعين بمفتاح مختلف، فالتحديث فوق القديم هيفشل).
+      <div style="grid-column:1/-1;background:#fef3c7;color:#b45309;border-radius:16px;padding:14px 16px;font-size:13.5px;line-height:1.8">
+        <b>النسخ المنشورة موقوفة مؤقتًا لحد ما التحديث الأمني يخلص.</b><br>
+        وضع الاتصال على نفس الشبكة في النسخة الحالية بيفتح بيانات الاستخدام وصورة الشاشة لأي جهاز على نفس الواي فاي من غير كلمة سر. متستخدمهوش على شبكة مشتركة (مكتب/كافيه)، ولو التطبيق متثبت على تليفون: اقفله أو شيله لحد ما ننشر النسخة الآمنة.
       </div>
     </div>`;
 
@@ -476,11 +468,12 @@ const DL_HTML = `<div class="dl">
     const rep = d.report || null;
     let inner = '';
     if (d.state === 'needcode') {
-      inner = `<div class="meta" style="margin-top:8px">اكتب كود الاقتران اللي على تليفون الموظف. من غيره مفيش أي حاجة بتتفتح.</div>
+      inner = `<div class="meta" style="margin-top:10px;font-weight:700;color:#111827">كود الاقتران من تليفون الموظف</div>
         <div style="display:flex;gap:8px;margin-top:8px">
-          <input id="lan-code" value="${esc(lanCodeInput)}" placeholder="XXXX-XXXX-XXXX" style="flex:1">
+          <input id="lan-code" value="${esc(lanCodeInput)}" placeholder="XXXX-XXXX-XXXX-XXXX" style="flex:1;font-family:monospace;font-size:17px;letter-spacing:.08em;text-align:center;direction:ltr">
           <button id="lan-go">اتصال</button>
-        </div>`;
+        </div>
+        <div class="meta" style="margin-top:6px">الكود بيظهر على شاشة تليفون الموظف تحت عنوان «كود الاقتران».</div>`;
     } else if (d.state === 'connecting') {
       inner = `<div class="note warn">بيتصل بـ ${esc(d.host)}…</div>`;
     } else if (d.state === 'failed' || d.state === 'closed') {
@@ -510,7 +503,7 @@ const DL_HTML = `<div class="dl">
         <div class="logo">م</div>
         <div>
           <h1>لوحة متابعة التليفونات</h1>
-          <div class="sub">كود الشركة: ${esc(code)} · اتصال مباشر بدون سيرفر ترحيل</div>
+          <div class="sub">كود الشركة: ${esc(code)} · الإصدار ٢.٢</div>
         </div>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
