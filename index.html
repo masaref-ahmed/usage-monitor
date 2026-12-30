@@ -206,8 +206,8 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
   function grp(c) { var raw = String(c || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase(); return raw.replace(/(.{3})(?=.)/g, '$1-'); }
 
   const DL = `<div class="dl">
-      <a href="mutabaa-employee.apk"><b>تطبيق الموظف</b><span>الإصدار ٣.٥ · يتثبت على تليفون الموظف</span></a>
-      <a href="mutabaa-manager.apk"><b>تطبيق المدير</b><span>الإصدار ٣.٥ · يتثبت على تليفون المدير</span></a>
+      <a href="mutabaa-employee.apk"><b>تطبيق الموظف</b><span>الإصدار ٣.٦ · يتثبت على تليفون الموظف</span></a>
+      <a href="mutabaa-manager.apk"><b>تطبيق المدير</b><span>الإصدار ٣.٦ · يتثبت على تليفون المدير</span></a>
     </div>`;
 
   function openSheet() {
@@ -236,7 +236,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
   }
 
   function gate(msg) {
-    appEl.innerHTML = header('تطبيق المدير · إصدار ٣.٥') +
+    appEl.innerHTML = header('تطبيق المدير · إصدار ٣.٦') +
       `<h1>لوحة متابعة التليفونات</h1>
       <p class="lead">اكتب رقم الموظف اللي جالك مع التطبيق عشان تشوف تليفونات الموظفين.</p>
       <div class="card">
@@ -529,13 +529,9 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
       <div class="row">
         <div><h2>${esc(personName(dev.employee) || 'موظف بدون اسم')}</h2>
           <div class="meta">${esc(dev.model || 'تليفون')} · ${online ? 'متصل' : 'آخر ظهور ' + esc(ago(dev.at))}</div></div>
-        ${stateBadge(a)}
+        <span class="pill ${online ? 'ok' : 'idle'}">${online ? 'بيوصل دلوقتي' : 'آخر ظهور ' + esc(ago(dev.at))}</span>
       </div>
       ${a && a.state === 'connected' ? `<div class="note ok">${esc(a.pathNote || 'اتصال مباشر شغال')}${a.usage && a.usage.sharing ? ' · الموظف مشارك الشاشة' : ' · الشاشة مش مشاركة'}</div>` : ''}
-      <div class="row2">
-        <button class="btn sm" data-connect="${esc(deviceId)}" ${a && a.state === 'connected' ? 'disabled' : ''}>${a && a.state === 'connected' ? 'متصل' : 'اتصال مباشر'}</button>
-        ${a ? '<button class="btn ghost sm" data-stop="1">قطع</button>' : ''}
-      </div>
       ${stage}
       ${frames[deviceId] ? `<div class="stage" style="margin-top:10px"><img src="data:image/jpeg;base64,${frames[deviceId].jpeg}" style="width:100%;display:block"></div>
         <div class="hint" style="margin-top:6px">شاشة مباشرة — آخر لقطة ${esc(ago(frames[deviceId].at))}</div>` : ''}
@@ -576,7 +572,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
     const total = stats.ok + stats.fail;
     const rate = total ? Math.round(stats.ok / total * 100) : 0;
 
-    let html = header('تطبيق المدير · إصدار ٣.٥') +
+    let html = header('تطبيق المدير · إصدار ٣.٦') +
       `<div class="card" style="padding:10px 13px;margin-bottom:12px"><div class="row">
         <span class="meta">رقم الموظف</span>
         <span style="font-weight:800;font-size:13px" dir="ltr">${esc(code)}</span></div></div>
@@ -587,7 +583,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
         <div class="stat"><div class="k">نسبة النجاح</div><div class="v" dir="ltr">${rate}<small>%</small></div></div>
       </div>`;
 
-    if (hasBridge()) {
+    if (false && hasBridge()) {
       html += `<div class="card" id="lan-card">
         <div class="row"><h2>على نفس الشبكة — من غير إنترنت</h2>
           <span class="pill ${lanDevices.length ? 'ok' : 'idle'}">${lanDevices.length} جهاز</span></div>
