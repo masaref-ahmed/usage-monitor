@@ -1,75 +1,134 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="ops">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>لوحة متابعة التليفونات</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="crypto.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ahmed</title>
+<link rel="stylesheet" href="fonts.css">
 <style>
-  :root{--bg:#f4f6fa;--card:#fff;--ink:#111827;--muted:#6b7280;--line:#e5e7eb;--brand:#1f6feb;
-        --ok:#0f9d58;--ok-soft:#e6f4ea;--warn:#b45309;--warn-soft:#fef3c7;--bad:#b91c1c;--bad-soft:#fee2e2}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Tajawal',system-ui,Arial,sans-serif}
-  .wrap{max-width:1100px;margin:0 auto;padding:22px 16px 60px}
-  header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
-  .brand{display:flex;align-items:center;gap:12px}
-  .logo{width:44px;height:44px;border-radius:13px;background:var(--brand);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:20px}
-  h1{font-size:20px;margin:0;font-weight:800}
-  .sub{color:var(--muted);font-size:13px;margin-top:2px}
-  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
-  .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
-  .stat .k{color:var(--muted);font-size:13px}
-  .stat .v{font-size:24px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
-  .stat .v small{font-size:13px;font-weight:500;color:var(--muted)}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
-  .card h2{font-size:16px;margin:0;font-weight:700}
-  .meta{color:var(--muted);font-size:12.5px;margin-top:3px}
-  .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
-  .badge{font-size:12px;font-weight:700;border-radius:999px;padding:5px 10px;white-space:nowrap}
-  .badge.ok{background:var(--ok-soft);color:var(--ok)}
-  .badge.warn{background:var(--warn-soft);color:var(--warn)}
-  .badge.bad{background:var(--bad-soft);color:var(--bad)}
-  .badge.idle{background:#eef1f6;color:var(--muted)}
-  button{border:0;border-radius:12px;background:var(--brand);color:#fff;font-family:inherit;font-size:14px;font-weight:700;padding:10px 14px;cursor:pointer}
-  button.ghost{background:#eef1f6;color:var(--ink)}
-  button:disabled{opacity:.55;cursor:default}
-  .stage{margin-top:12px;background:#0b1220;border-radius:14px;min-height:200px;display:flex;align-items:center;justify-content:center;overflow:hidden}
-  .stage video{width:100%;max-height:460px;display:block}
-  .stage .ph{color:#94a3b8;font-size:13px;padding:56px 18px;text-align:center;line-height:1.9}
-  .note{border-radius:12px;padding:9px 12px;font-size:12.5px;margin-top:10px;line-height:1.7}
-  .note.warn{background:var(--warn-soft);color:var(--warn)}
-  .note.bad{background:var(--bad-soft);color:var(--bad)}
-  .note.ok{background:var(--ok-soft);color:var(--ok)}
-  .total{display:flex;align-items:baseline;gap:6px;margin:12px 0 4px}
-  .total b{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
-  .total span{color:var(--muted);font-size:13px}
-  .apps{margin-top:8px;display:flex;flex-direction:column;gap:8px}
-  .app{display:grid;grid-template-columns:1fr auto;gap:3px 10px}
-  .app .n{font-size:13.5px}
-  .app .m{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
-  .bar{grid-column:1 / -1;height:6px;background:#eef1f6;border-radius:999px;overflow:hidden}
-  .bar i{display:block;height:100%;background:var(--brand)}
-  .empty{background:var(--card);border:1px dashed var(--line);border-radius:18px;padding:34px;text-align:center;color:var(--muted);line-height:2}
-  .foot{color:var(--muted);font-size:12px;text-align:center;margin-top:24px;line-height:1.9}
-  .dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
-  .dl a{display:flex;flex-direction:column;gap:3px;text-decoration:none;background:var(--card);border:1px solid var(--line);
-        border-radius:16px;padding:14px 16px;color:var(--ink)}
-  .dl a b{font-size:15px;font-weight:800}
-  .dl a span{font-size:12px;color:var(--muted)}
-  .dl a.emp{border-color:#1f6feb33;background:linear-gradient(180deg,#f3f8ff,#ffffff)}
-  .dl a.mgr{border-color:#0f9d5833;background:linear-gradient(180deg,#f2fbf5,#ffffff)}
-  .gate{max-width:380px;margin:12vh auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px}
-  input{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-family:inherit;font-size:15px;background:#fbfcfe}
-  @media(max-width:720px){.stats{grid-template-columns:repeat(2,1fr)}}
+[data-theme="ops"]{--bg:#0B0F14;--bg2:#0F151D;--card:#141B24;--card2:#182231;--ink:#E8EFF7;--muted:#8C97AB;
+  --line:rgba(255,255,255,.09);--accent:#C8F751;--accent-ink:#0B0F14;--soft:rgba(200,247,81,.12);
+  --ok:#4ADE80;--warn:#FBBF24;--bad:#F87171;--r:14px;--r2:10px;--sh:0 1px 0 rgba(255,255,255,.03);
+  --font:'Tajawal',system-ui,Arial,sans-serif;--head:'Tajawal',system-ui,Arial,sans-serif;--chip:rgba(255,255,255,.06);--track:rgba(255,255,255,.08)}
+[data-theme="corp"]{--bg:#F2F5FA;--bg2:#E9EEF7;--card:#FFFFFF;--card2:#F7F9FD;--ink:#16233A;--muted:#6B7A90;
+  --line:#E2E8F2;--accent:#2F5BFF;--accent-ink:#FFFFFF;--soft:#EAF0FF;
+  --ok:#0E9F6E;--warn:#B45309;--bad:#C0392B;--r:16px;--r2:12px;--sh:0 2px 10px rgba(22,35,58,.06);
+  --font:'IBMPlexSansArabic',system-ui,Arial,sans-serif;--head:'IBMPlexSansArabic',system-ui,Arial,sans-serif;--chip:#EEF2FA;--track:#E9EEF7}
+[data-theme="cards"]{--bg:#FFF8EE;--bg2:#FDF1E0;--card:#FFFFFF;--card2:#FFFCF6;--ink:#20262E;--muted:#8A7F72;
+  --line:#F0E3D2;--accent:#0F766E;--accent-ink:#FFFFFF;--soft:#E6F2F0;
+  --ok:#0F766E;--warn:#B45309;--bad:#C2410C;--r:26px;--r2:18px;--sh:0 6px 18px rgba(122,90,50,.08);
+  --font:'Cairo',system-ui,Arial,sans-serif;--head:'Cairo',system-ui,Arial,sans-serif;--chip:#F6EADA;--track:#F4E8D8}
+[data-theme="ledger"]{--bg:#FBF6ED;--bg2:#F5EEE0;--card:#FFFDF8;--card2:#FBF5E9;--ink:#241E1A;--muted:#7A6E62;
+  --line:#E4D8C3;--accent:#B4471F;--accent-ink:#FFFDF8;--soft:#F7E9DC;
+  --ok:#3F6B4A;--warn:#8A5A18;--bad:#A32E1B;--r:6px;--r2:4px;--sh:none;
+  --font:'Cairo',system-ui,Arial,sans-serif;--head:'Amiri',serif;--chip:#F1E6D3;--track:#EFE3CE}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
+body{font-family:var(--font);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:560px;margin:0 auto;padding:12px 16px 40px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0 12px}
+.brand{display:flex;align-items:center;gap:9px}
+.mark{width:34px;height:34px;border-radius:11px;background:var(--accent);color:var(--accent-ink);
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px}
+.bn{font-weight:800;font-size:17px;line-height:1.2}
+.bs{font-size:11.5px;color:var(--muted)}
+.tbtn{background:var(--chip);border:1px solid var(--line);color:var(--ink);border-radius:999px;
+  font-family:var(--font);font-size:12px;font-weight:700;padding:7px 12px}
+h1{font-family:var(--head);font-size:23px;line-height:1.25;margin:10px 0 6px;font-weight:800;letter-spacing:-.3px}
+.lead{color:var(--muted);font-size:13.5px;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px;box-shadow:var(--sh)}
+.card h2{font-family:var(--head);font-size:15px;margin:0;font-weight:800}
+.meta{color:var(--muted);font-size:12px;margin-top:2px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 13px;box-shadow:var(--sh)}
+.stat .k{color:var(--muted);font-size:11.5px}
+.stat .v{font-family:var(--head);font-size:24px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums;line-height:1.2}
+.stat .v small{font-size:12px;font-weight:600;color:var(--muted)}
+.pill{font-size:11.5px;font-weight:800;border-radius:999px;padding:5px 10px;white-space:nowrap}
+.pill.ok{background:var(--soft);color:var(--ok)}
+.pill.bad{background:#FDECEA;color:var(--bad)}
+.pill.warn{background:rgba(251,191,36,.14);color:var(--warn)}
+.pill.idle{background:var(--chip);color:var(--muted)}
+[data-theme="ops"] .pill.bad{background:rgba(248,113,113,.13)}
+.btn{border:0;border-radius:var(--r2);background:var(--accent);color:var(--accent-ink);font-family:var(--font);
+  font-size:14px;font-weight:800;padding:12px 14px}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn.wide{width:100%}
+.btn.sm{padding:9px 12px;font-size:13px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.row2{display:flex;gap:8px;margin-top:10px}
+input{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--ink);border-radius:var(--r2);
+  font-family:var(--font);font-size:15px;padding:12px 13px;outline:none}
+input:focus{border-color:var(--accent)}
+input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-monospace,Menlo,monospace;font-size:16px}
+.stage{margin-top:10px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--r2);min-height:150px;
+  display:flex;align-items:center;justify-content:center;overflow:hidden}
+.stage .ph{color:var(--muted);font-size:12.5px;padding:34px 18px;text-align:center;line-height:1.8}
+.stage video{width:100%;display:block}
+.stage img{width:100%;display:block}
+.note{border-radius:var(--r2);padding:9px 12px;font-size:12px;margin-top:10px;line-height:1.7}
+.note.ok{background:var(--soft);color:var(--ok)}
+.note.bad{background:#FDECEA;color:var(--bad)}
+.note.warn{background:rgba(251,191,36,.14);color:var(--warn)}
+[data-theme="ops"] .note.bad{background:rgba(248,113,113,.12)}
+.total{display:flex;align-items:baseline;gap:7px;margin:10px 0 2px}
+.total b{font-family:var(--head);font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--accent)}
+.total span{color:var(--muted);font-size:12px}
+.apps{margin-top:8px}
+.app{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin-bottom:8px}
+.app .n{font-size:13px}
+.app .m{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar{grid-column:1/-1;height:6px;background:var(--track);border-radius:99px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.kv:last-child{border-bottom:0}
+.kv .k{color:var(--muted)} .kv .v{font-weight:700}
+.code{background:var(--card2);border:1px dashed var(--line);border-radius:var(--r2);padding:12px;text-align:center;
+  font-family:ui-monospace,Menlo,monospace;font-size:17px;letter-spacing:.12em;direction:ltr;font-weight:700;margin:10px 0 6px}
+.hint{font-size:11.5px;color:var(--muted);line-height:1.6}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:var(--r);padding:26px 18px;text-align:center;
+  color:var(--muted);font-size:13px;line-height:1.9}
+.foot{color:var(--muted);font-size:11.5px;text-align:center;margin-top:18px;line-height:1.8}
+.dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.dl a{display:block;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:12px 13px;color:var(--ink)}
+.dl a b{font-size:13.5px;display:block}
+.dl a span{font-size:11.5px;color:var(--muted)}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:40}
+.sheet.on{display:flex}
+.sheetin{width:100%;background:var(--card);border-radius:20px 20px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheetin h3{font-family:var(--head);font-size:16px;margin:0 0 4px}
+.sheetin p{font-size:12px;color:var(--muted);margin:0 0 12px}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);
+  border-radius:var(--r2);padding:12px;margin-bottom:8px}
+.opt.on{border-color:var(--accent);background:var(--soft)}
+.opt b{font-size:14px;display:block} .opt span{font-size:11.5px;color:var(--muted)}
+.opt .sw{width:34px;height:34px;border-radius:10px;flex:0 0 auto;border:1px solid var(--line)}
+.sw1{background:linear-gradient(135deg,#0B0F14 60%,#C8F751 60%)}
+.sw2{background:linear-gradient(135deg,#F2F5FA 60%,#2F5BFF 60%)}
+.sw3{background:linear-gradient(135deg,#FFF8EE 60%,#0F766E 60%)}
+.sw4{background:linear-gradient(135deg,#FBF6ED 60%,#B4471F 60%)}
+[data-theme="corp"] h1{font-size:21px;font-weight:700}
+[data-theme="corp"] .card h2{font-size:13.5px;color:var(--muted);font-weight:600}
+[data-theme="corp"] .stat .v{color:var(--accent);font-size:22px}
+[data-theme="cards"] h1{font-size:26px;font-weight:900;letter-spacing:-.7px}
+[data-theme="cards"] .stat .v{font-size:28px;font-weight:900;color:var(--accent)}
+[data-theme="cards"] .btn{border-radius:999px}
+[data-theme="cards"] .mark{border-radius:50%}
+[data-theme="ledger"] h1{font-size:27px;font-weight:700}
+[data-theme="ledger"] .card{border-radius:4px;box-shadow:none}
+[data-theme="ledger"] .card h2{font-family:var(--head);font-size:16px;border-bottom:1px solid var(--line);padding-bottom:7px}
+[data-theme="ledger"] .btn{border-radius:3px;font-weight:700}
+[data-theme="ledger"] .mark{border-radius:2px;font-family:var(--head)}
+[data-theme="ledger"] .stat .v{font-family:var(--head);color:var(--accent)}
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
+<div class="sheet" id="sheet"><div class="sheetin" id="sheetin"></div></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="crypto.js"></script>
 <script>
 (function () {
   const FB = {
@@ -87,12 +146,25 @@
   ];
   const RETRY_MS = 30000;
   const CONNECT_TIMEOUT = 25000;
+  const THEMES = [['ops','غرفة المراقبة','دارك · أرقام وتنبيهات · Tajawal'],
+                  ['corp','مؤسسي هادي','أبيض وأزرق · رسمي · IBM Plex'],
+                  ['cards','بطاقات كبيرة','كريمي · خط كبير · Cairo'],
+                  ['ledger','سجل اليوم','ورقي · Amiri · تقرير مطبوع']];
 
   const params = new URLSearchParams(location.search);
-  const code = (params.get('c') || localStorage.getItem('mutabaa_code') || '').toUpperCase();
+  const DEMO = params.get('demo') === '1';
+  const code = (params.get('c') || localStorage.getItem('mutabaa_code') || (DEMO ? 'MB-7K2Q-4XRT-9WMD' : '')).toUpperCase();
   const appEl = document.getElementById('app');
+  let theme = params.get('theme') || localStorage.getItem('mutabaa_theme') || 'ops';
 
   let db = null, devices = {}, active = null, stats = loadStats();
+
+  function applyTheme(t) {
+    theme = t || 'ops';
+    document.documentElement.setAttribute('data-theme', theme);
+    try { localStorage.setItem('mutabaa_theme', theme); } catch (e) {}
+  }
+  applyTheme(theme);
 
   function loadStats() {
     try { return JSON.parse(localStorage.getItem('mutabaa_stats_' + code) || '{"ok":0,"fail":0}'); }
@@ -101,8 +173,6 @@
   function saveStats() {
     try { localStorage.setItem('mutabaa_stats_' + code, JSON.stringify(stats)); } catch (e) {}
   }
-
-  // Company code -> opaque room key, so database paths can't be guessed from a code.
   function roomKey(code) {
     var s = 'mutabaa:v1:' + String(code || '').toUpperCase();
     var h1 = 0x811c9dc5, h2 = 0x9e3779b9;
@@ -122,7 +192,6 @@
     }
     return out;
   }
-
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
   function mins(m) { m = Math.round(m || 0); if (m < 60) return m + ' د'; const h = Math.floor(m / 60), r = m % 60; return h + ' س' + (r ? ' ' + r + ' د' : ''); }
   function ago(ts) {
@@ -133,31 +202,51 @@
     if (s < 86400) return 'من ' + Math.floor(s / 3600) + ' ساعة';
     return 'من ' + Math.floor(s / 86400) + ' يوم';
   }
+  function grp(c) { var raw = String(c || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase(); return raw.replace(/(.{3})(?=.)/g, '$1-'); }
 
-const DL_HTML = `<div class="dl">
-      <a class="emp" href="mutabaa-employee.apk">
-        <b>نزّل تطبيق الموظف</b>
-        <span>الإصدار ٢.٣ — يتثبت على تليفون الموظف</span>
-      </a>
-      <a class="mgr" href="mutabaa-manager.apk">
-        <b>نزّل تطبيق المدير</b>
-        <span>الإصدار ٢.٣ — يتثبت على تليفون المدير</span>
-      </a>
-      <div style="grid-column:1/-1;background:#eef1f6;color:#374151;border-radius:16px;padding:12px 14px;font-size:13px;line-height:1.8">
-        الإصدار ٢.٣: كود الاقتران بقى ١٢ حرف في ٤ مجموعات — دوس عليه على تليفون الموظف عشان ينسخ، والصقه على تليفون المدير.
-        الاتصال على نفس الشبكة مشفّر ومحتاج الكود. لو عندك نسخة أقدم متثبتة، شيلها الأول.
-      </div>
+  const DL = `<div class="dl">
+      <a href="mutabaa-employee.apk"><b>تطبيق الموظف</b><span>الإصدار ٣.٠ · يتثبت على تليفون الموظف</span></a>
+      <a href="mutabaa-manager.apk"><b>تطبيق المدير</b><span>الإصدار ٣.٠ · يتثبت على تليفون المدير</span></a>
     </div>`;
+
+  function openSheet() {
+    const rows = THEMES.map((t, i) => `<div class="opt ${t[0] === theme ? 'on' : ''}" data-th="${t[0]}">
+        <div><b>${t[1]}</b><span>${t[2]}</span></div><div class="sw sw${i + 1}"></div></div>`).join('');
+    document.getElementById('sheetin').innerHTML = `<h3>شكل التطبيق</h3>
+      <p>اختار الشكل اللي يريحك — بيتحفظ ويفضل زي ما هو.</p>
+      ${rows}
+      <div class="row2" style="margin-top:14px">
+        <button class="btn ghost sm" style="flex:1" id="s-reset">تصفير العدّاد</button>
+        <button class="btn ghost sm" style="flex:1" id="s-signout">تغيير كود الشركة</button>
+      </div>`;
+    document.getElementById('sheet').classList.add('on');
+    document.querySelectorAll('#sheetin .opt').forEach(el => {
+      el.onclick = () => { applyTheme(el.getAttribute('data-th')); document.getElementById('sheet').classList.remove('on'); render(); };
+    });
+    document.getElementById('s-reset').onclick = () => { stats = { ok: 0, fail: 0 }; saveStats(); document.getElementById('sheet').classList.remove('on'); render(); };
+    document.getElementById('s-signout').onclick = () => { localStorage.removeItem('mutabaa_code'); location.search = ''; };
+  }
+  document.getElementById('sheet').onclick = function (e) { if (e.target === this) this.classList.remove('on'); };
+
+  function header(sub) {
+    return `<div class="top"><div class="brand"><div class="mark">A</div><div>
+        <div class="bn">Ahmed</div><div class="bs">${sub}</div></div></div>
+      <button class="tbtn" id="themeBtn">الشكل</button></div>`;
+  }
 
   function gate(msg) {
-    appEl.innerHTML = DL_HTML + `<div class="gate">
-      <h1 style="font-size:19px;margin:0 0 6px">لوحة متابعة التليفونات</h1>
-      <p style="color:var(--muted);font-size:13.5px;margin:0 0 16px;line-height:1.8">اكتب كود الشركة اللي جالك مع التطبيق.</p>
-      <input id="code" placeholder="مثال: DEMO-2026" autocomplete="off">
-      <button id="go" style="width:100%;margin-top:10px;padding:12px">دخول</button>
-      <button id="newco" class="ghost" style="width:100%;margin-top:8px;padding:11px">أنشئ كود شركة جديد</button>
-      ${msg ? `<p style="color:#b91c1c;margin-top:12px;font-size:13px">${esc(msg)}</p>` : ''}
-    </div>`;
+    appEl.innerHTML = header('تطبيق المدير · إصدار ٣.٠') +
+      `<h1>لوحة متابعة التليفونات</h1>
+      <p class="lead">اكتب كود الشركة اللي جالك مع التطبيق عشان تشوف تليفونات الموظفين.</p>
+      <div class="card">
+        <h2>كود الشركة</h2>
+        <input id="code" class="ltr" placeholder="MB-XXXX-XXXX-XXXX" autocomplete="off" style="margin-top:10px">
+        <button class="btn wide" id="go" style="margin-top:10px">دخول</button>
+        <button class="btn ghost wide" id="newco" style="margin-top:8px">أنشئ كود شركة جديد</button>
+        ${msg ? `<div class="note bad">${esc(msg)}</div>` : ''}
+      </div>` + DL +
+      `<div class="foot">كل اللي بيتفتح على تليفون الموظف بيتشاف هنا لحظة بلحظة.<br>مفيش سيرفر بيخزّن — الاتصال مباشر ومشفّر.</div>`;
+    document.getElementById('themeBtn').onclick = openSheet;
     document.getElementById('go').onclick = () => {
       const v = document.getElementById('code').value.trim().toUpperCase();
       if (!v) return;
@@ -174,38 +263,37 @@ const DL_HTML = `<div class="dl">
 
   if (!code) { gate(''); return; }
 
-  try {
-    firebase.initializeApp(FB);
-    db = firebase.database();
-  } catch (e) {
-    appEl.innerHTML = '<div class="empty">مش قادر أوصل لقناة الاتصال: ' + esc(e.message) + '</div>';
-    return;
+  if (!DEMO) {
+    try {
+      firebase.initializeApp(FB);
+      db = firebase.database();
+    } catch (e) {
+      appEl.innerHTML = header('تطبيق المدير') + '<div class="empty">مش قادر أوصل لقناة الاتصال: ' + esc(e.message) + '</div>';
+      return;
+    }
   }
 
   const KEY = roomKey(code);
   let PK = null;
-  (async () => {
-    try { PK = await MBCrypto.deriveKey(code, 'presence'); } catch (e) { PK = null; }
-  })();
+  if (!DEMO && window.MBCrypto) {
+    (async () => {
+      try { PK = await MBCrypto.deriveKey(code, 'presence'); } catch (e) { PK = null; }
+    })();
+  }
 
-  db.ref('rooms/' + KEY).on('value', async snap => {
+  if (!DEMO) db.ref('rooms/' + KEY).on('value', async snap => {
     const raw = snap.val() || {};
     const out = {};
     for (const id of Object.keys(raw)) {
       const blob = raw[id] && raw[id].blob;
       if (!blob || !PK) { out[id] = { online: false, at: 0 }; continue; }
-      try {
-        const d = await MBCrypto.decrypt(PK, blob);
-        out[id] = d || {};
-      } catch (e) {
-        out[id] = { online: false, at: 0, locked: true };
-      }
+      try { const d = await MBCrypto.decrypt(PK, blob); out[id] = d || {}; }
+      catch (e) { out[id] = { online: false, at: 0, locked: true }; }
     }
     devices = out;
     render();
   });
 
-  // ---------- connection ----------
   function disconnect(silent) {
     if (!active) return;
     const a = active;
@@ -231,21 +319,13 @@ const DL_HTML = `<div class="dl">
 
   async function startConnect(deviceId, deviceCode) {
     const dev = devices[deviceId];
-    if (!dev) return;
+    if (!dev || !db) return;
     disconnect(true);
     const room = KEY + '__' + deviceId;
     let SK;
-    try {
-      SK = await MBCrypto.deriveKey(deviceCode, 'signal');
-    } catch (e) {
-      active = { deviceId: deviceId, state: 'failed', message: 'التشفير مش متاح على الجهاز ده.' };
-      render();
-      return;
-    }
-    const attempt = {
-      deviceId: deviceId, state: 'connecting', usage: null, startedAt: Date.now(),
-      ok: false, message: '', retryAt: 0
-    };
+    try { SK = await MBCrypto.deriveKey(deviceCode, 'signal'); }
+    catch (e) { active = { deviceId: deviceId, state: 'failed', message: 'التشفير مش متاح على الجهاز ده.' }; render(); return; }
+    const attempt = { deviceId: deviceId, state: 'connecting', usage: null, startedAt: Date.now(), ok: false, message: '', retryAt: 0 };
     active = attempt;
     render();
 
@@ -253,7 +333,6 @@ const DL_HTML = `<div class="dl">
     attempt.id = id;
     const pc = new RTCPeerConnection({ iceServers: ICE });
     attempt.pc = pc;
-
     const dc = pc.createDataChannel('data');
     attempt.dc = dc;
     dc.onopen = () => {
@@ -275,7 +354,6 @@ const DL_HTML = `<div class="dl">
       attempt.message = 'القناة اتقفلت';
       scheduleRetry(attempt);
     };
-
     const iceRef = db.ref('sig/' + room + '/eice');
     attempt.iceRef = iceRef;
     iceRef.on('child_added', s => {
@@ -292,10 +370,7 @@ const DL_HTML = `<div class="dl">
         db.ref('sig/' + room + '/mice').push({ blob: blob });
       }).catch(() => {});
     };
-    pc.ontrack = e => {
-      attempt.stream = e.streams[0];
-      render();
-    };
+    pc.ontrack = e => { attempt.stream = e.streams[0]; render(); };
     pc.onconnectionstatechange = () => {
       if (active !== attempt) return;
       const st = pc.connectionState;
@@ -313,7 +388,6 @@ const DL_HTML = `<div class="dl">
         render();
       }
     };
-
     attempt.timeout = setTimeout(() => {
       if (active === attempt && attempt.state !== 'connected') {
         attempt.state = 'failed';
@@ -321,7 +395,6 @@ const DL_HTML = `<div class="dl">
         scheduleRetry(attempt);
       }
     }, CONNECT_TIMEOUT);
-
     (async () => {
       try {
         db.ref('sig/' + room + '/mice').remove();
@@ -337,9 +410,7 @@ const DL_HTML = `<div class="dl">
           if (!v || !v.blob || active !== attempt) return;
           MBCrypto.decrypt(SK, v.blob).then(m => {
             if (!m || m.id !== id || active !== attempt) return;
-            if (pc.signalingState === 'have-local-offer') {
-              pc.setRemoteDescription(m.sdp).catch(() => {});
-            }
+            if (pc.signalingState === 'have-local-offer') pc.setRemoteDescription(m.sdp).catch(() => {});
           }).catch(() => {
             attempt.state = 'failed';
             attempt.message = 'الكود مختلف عن اللي على تليفون الموظف.';
@@ -360,142 +431,114 @@ const DL_HTML = `<div class="dl">
            /^172\.(1[6-9]|2[0-9]|3[01])\./.test(addr) || /^169\.254\./.test(addr) ||
            /\.local$/.test(addr) || addr === '::1' || /^fe80:/i.test(addr);
   }
-
   function labelPath(attempt) {
     if (!attempt.pc) return;
-    attempt.pc.getStats().then(function (stats) {
+    attempt.pc.getStats().then(function (stats2) {
       var pair = null, cands = {};
-      stats.forEach(function (r) {
+      stats2.forEach(function (r) {
         if (r.type === 'candidate-pair' && (r.state === 'succeeded' || r.selected) && (r.nominated || r.selected || r.state === 'succeeded')) pair = r;
         if (r.type === 'local-candidate' || r.type === 'remote-candidate') cands[r.id] = r;
       });
       if (!pair) return;
       var l = cands[pair.localCandidateId] || {}, r = cands[pair.remoteCandidateId] || {};
-      var lan = (l.candidateType === 'host' || r.candidateType === 'host' ||
-                 isPrivate(l.address) || isPrivate(r.address)) &&
+      var lan = (l.candidateType === 'host' || r.candidateType === 'host' || isPrivate(l.address) || isPrivate(r.address)) &&
                 l.candidateType !== 'relay' && r.candidateType !== 'relay';
       attempt.path = lan ? 'lan' : 'stun';
       attempt.pathNote = lan ? 'مباشر — نفس الشبكة' : 'مباشر عبر الإنترنت (STUN)';
       render();
     }).catch(function () {});
   }
-
   function scheduleRetry(attempt) {
     if (!attempt.counted) { attempt.counted = true; stats.fail++; saveStats(); }
     clearTimeout(attempt.timeout);
     attempt.retryAt = Date.now() + RETRY_MS;
     render();
-    attempt.retry = setTimeout(() => {
-      if (active !== attempt) return;
-      connect(attempt.deviceId);
-    }, RETRY_MS);
+    attempt.retry = setTimeout(() => { if (active !== attempt) return; connect(attempt.deviceId); }, RETRY_MS);
   }
 
-  // ---------- render ----------
-  function stateBadge(attempt) {
-    if (!attempt) return '<span class="badge idle">مش متصل</span>';
-    if (attempt.state === 'connected') return '<span class="badge ok">' + (attempt.path === 'lan' ? 'مباشر — نفس الشبكة' : 'اتصال مباشر') + '</span>';
-    if (attempt.state === 'failed') return '<span class="badge bad">فشل الاتصال</span>';
-    return '<span class="badge warn">بيتصل…</span>';
+  let lanDevices = [], lanActive = null, lanCodeInput = '';
+  window.lanState = function (state, note) {
+    if (!lanActive) return;
+    lanActive.state = state; lanActive.note = note || '';
+    if (state === 'connected') lanActive.code = lanCodeInput;
+    render();
+  };
+  window.lanReport = function (json) { if (!lanActive) return; try { lanActive.report = JSON.parse(json); } catch (e) {} render(); };
+  window.lanFrame = function (b64, sharing) { if (!lanActive) return; lanActive.frame = b64 || ''; lanActive.sharing = !!sharing; render(); };
+  function hasBridge() { return !!(window.NativeBridge && window.NativeBridge.lanList); }
+  window.lanUpdate = function (json) { try { lanDevices = JSON.parse(json) || []; render(); } catch (e) {} };
+
+  function stateBadge(a) {
+    if (!a) return '<span class="pill idle">مش متصل</span>';
+    if (a.state === 'connected') return '<span class="pill ok">' + (a.path === 'lan' ? 'نفس الشبكة' : 'متصل مباشر') + '</span>';
+    if (a.state === 'failed') return '<span class="pill bad">فشل الاتصال</span>';
+    return '<span class="pill warn">بيتصل…</span>';
+  }
+
+  function usageBlock(u, apps) {
+    if (!u) return '';
+    return `<div class="total"><b>${mins(u.totalMinutes)}</b><span>استخدام النهارده</span></div>
+      <div class="apps">${apps.map(x => `<div class="app"><div class="n">${esc(x.name)}</div><div class="m">${mins(x.minutes)}</div>
+        <div class="bar"><i style="width:${Math.max(5, Math.round(x.minutes / Math.max(1, apps[0].minutes) * 100))}%"></i></div></div>`).join('')
+        || '<div class="hint">مفيش استخدام مسجّل النهارده.</div>'}</div>`;
   }
 
   function deviceCard(deviceId, dev) {
     const a = active && active.deviceId === deviceId ? active : null;
     const online = dev.online && (Date.now() - (dev.at || 0) < 90000);
     const u = a && a.usage ? a.usage.usage : null;
-    const apps = u && u.apps ? u.apps.slice(0, 6) : [];
-    const max = apps.length ? Math.max.apply(null, apps.map(x => x.minutes)) || 1 : 1;
-
-    let stage;
+    const apps = u && u.apps ? u.apps.slice(0, 5) : [];
+    let stage = '';
     if (a && a.state === 'needcode') {
-      stage = `<div style="margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:12px">
-        <div class="meta">اكتب كود الاقتران اللي على تليفون الموظف. من غيره مفيش اتصال — ولا حتى قراءة بياناته.</div>
-        <div style="display:flex;gap:8px;margin-top:8px">
-          <input id="dev-code" value="${esc(a.code || '')}" placeholder="XXX-XXX-XXX-XXX" style="flex:1">
-          <button id="dev-go">اتصال</button>
-        </div>
-      </div>`;
-    } else if (!a) {
-      stage = `<div class="stage"><div class="ph">اضغط «اتصال مباشر» عشان تشوف شاشة التليفون وبيانات الاستخدام لحظة بلحظة.<br>مفيش أي حاجة بتتخزن — لو التليفون مش أونلاين مش هتشوف حاجة.</div></div>`;
-    } else if (a.state === 'failed') {
+      stage = `<div style="margin-top:10px">
+        <div class="hint">اكتب كود الاقتران اللي على تليفون الموظف. من غيره مفيش اتصال.</div>
+        <div class="row2"><input id="dev-code" class="ltr" value="${esc(a.code || '')}" placeholder="XXX-XXX-XXX-XXX" style="flex:1">
+        <button class="btn sm" id="dev-go">اتصال</button></div></div>`;
+    } else if (a && a.state === 'failed') {
       stage = `<div class="stage"><div class="ph">${esc(a.message || 'فشل الاتصال المباشر')}${a.retryAt ? '<br>هيعيد المحاولة تلقائيًا…' : ''}</div></div>`;
-    } else if (a.state === 'connecting') {
-      stage = `<div class="stage"><div class="ph">بيحاول يوصل مباشر…<br>(بدون سيرفر ترحيل — لو الشبكة منعت، هقولك)</div></div>`;
-    } else {
-      stage = `<div class="stage" id="stage-${esc(deviceId)}"><div class="ph">متصل — بيستنى صورة الشاشة…</div></div>`;
+    } else if (a && a.state === 'connecting') {
+      stage = `<div class="stage"><div class="ph">بيحاول يوصل مباشر…</div></div>`;
+    } else if (a) {
+      stage = `<div id="stage-${esc(deviceId)}" class="hint" style="margin-top:8px">متصل — مستني صورة الشاشة…</div>`;
     }
-
     return `<div class="card">
       <div class="row">
-        <div>
-          <h2>${esc(dev.employee || 'موظف غير مسمّى')}</h2>
-          <div class="meta">${esc(dev.model || 'تليفون')} · ${online ? 'أونلاين' : 'آخر ظهور ' + esc(ago(dev.at))}</div>
-        </div>
+        <div><h2>${esc(dev.employee || 'موظف غير مسمّى')}</h2>
+          <div class="meta">${esc(dev.model || 'تليفون')} · ${online ? 'أونلاين' : 'آخر ظهور ' + esc(ago(dev.at))}</div></div>
         ${stateBadge(a)}
       </div>
-      <div class="row" style="margin-top:12px">
-        <button data-connect="${esc(deviceId)}" ${a && a.state === 'connected' ? 'disabled' : ''}>${a && a.state === 'connected' ? 'متصل' : 'اتصال مباشر'}</button>
-        ${a ? '<button class="ghost" data-stop="1">قطع</button>' : ''}
+      ${a && a.state === 'connected' ? `<div class="note ok">${esc(a.pathNote || 'اتصال مباشر شغال')}${a.usage && a.usage.sharing ? ' · الموظف مشارك الشاشة' : ' · الشاشة مش مشاركة'}</div>` : ''}
+      <div class="row2">
+        <button class="btn sm" data-connect="${esc(deviceId)}" ${a && a.state === 'connected' ? 'disabled' : ''}>${a && a.state === 'connected' ? 'متصل' : 'اتصال مباشر'}</button>
+        ${a ? '<button class="btn ghost sm" data-stop="1">قطع</button>' : ''}
       </div>
-      ${a && a.state === 'failed' ? `<div class="note bad">${esc(a.message || '')}${a.retryAt ? ' — هيعيد المحاولة كل ٣٠ ثانية.' : ''}</div>` : ''}
-      ${a && a.state === 'connected' ? `<div class="note ok">${esc(a.pathNote || 'اتصال مباشر شغال')}${a.usage && a.usage.sharing ? ' · الموظف مشارك الشاشة' : ' · الشاشة مش مشاركة'}${a.usage && a.usage.usage && !a.usage.usage.permission ? ' · صلاحية الاستخدام مقفولة على التليفون' : ''}</div>` : ''}
       ${stage}
-      ${u ? `<div class="total"><b>${mins(u.totalMinutes)}</b><span>استخدام النهاردة</span></div>
-        <div class="apps">${apps.map(x => `<div class="app"><div class="n">${esc(x.name)}</div><div class="m">${mins(x.minutes)}</div><div class="bar"><i style="width:${Math.max(4, Math.round(x.minutes / max * 100))}%"></i></div></div>`).join('') || '<div class="meta">مفيش استخدام مسجّل النهاردة.</div>'}</div>`
-        : ''}
+      ${u ? usageBlock(u, apps) : ''}
     </div>`;
   }
 
-  let lanDevices = [];
-  let lanActive = null;
-  let lanCodeInput = '';
-  window.lanState = function (state, note) {
-    if (!lanActive) return;
-    lanActive.state = state;
-    lanActive.note = note || '';
-    if (state === 'connected') { lanActive.code = lanCodeInput; }
-    render();
-  };
-  window.lanReport = function (json) {
-    if (!lanActive) return;
-    try { lanActive.report = JSON.parse(json); } catch (e) {}
-    render();
-  };
-  window.lanFrame = function (b64, sharing) {
-    if (!lanActive) return;
-    lanActive.frame = b64 || '';
-    lanActive.sharing = !!sharing;
-    render();
-  };
-  function hasBridge() { return !!(window.NativeBridge && window.NativeBridge.lanList); }
-  window.lanUpdate = function (json) { try { lanDevices = JSON.parse(json) || []; render(); } catch (e) {} };
-
   function lanPanel() {
     if (!lanActive) return '';
-    const d = lanActive;
-    const rep = d.report || null;
+    const d = lanActive, rep = d.report || null;
     let inner = '';
     if (d.state === 'needcode') {
-      inner = `<div class="meta" style="margin-top:10px;font-weight:700;color:#111827">كود الاقتران من تليفون الموظف</div>
-        <div style="display:flex;gap:8px;margin-top:8px">
-          <input id="lan-code" value="${esc(lanCodeInput)}" placeholder="XXX-XXX-XXX-XXX" style="flex:1;font-family:monospace;font-size:17px;letter-spacing:.08em;text-align:center;direction:ltr">
-          <button id="lan-go">اتصال</button>
-        </div>
-        <div class="meta" style="margin-top:6px">الكود بيظهر على شاشة تليفون الموظف تحت عنوان «كود الاقتران».</div>`;
+      inner = `<div class="hint" style="margin-top:10px">كود الاقتران من تليفون الموظف</div>
+        <div class="row2"><input id="lan-code" class="ltr" value="${esc(lanCodeInput)}" placeholder="XXX-XXX-XXX-XXX" style="flex:1">
+        <button class="btn sm" id="lan-go">اتصال</button></div>`;
     } else if (d.state === 'connecting') {
       inner = `<div class="note warn">بيتصل بـ ${esc(d.host)}…</div>`;
     } else if (d.state === 'failed' || d.state === 'closed') {
       inner = `<div class="note bad">الاتصال اتقطع${d.note ? ': ' + esc(d.note) : ''} — ممكن الكود غلط أو التليفون قفل الاتصال.</div>
-        <div style="display:flex;gap:8px;margin-top:8px"><button id="lan-go">جرّب تاني</button><button class="ghost" id="lan-stop">إلغاء</button></div>`;
+        <div class="row2"><button class="btn sm" id="lan-go">جرّب تاني</button><button class="btn ghost sm" id="lan-stop">إلغاء</button></div>`;
     } else if (d.state === 'connected') {
       inner = `<div class="note ok">اتصال مشفّر مباشر على نفس الشبكة${d.sharing ? ' · الموظف مشارك الشاشة' : ' · الشاشة مش مشاركة'}</div>
-        ${d.frame ? `<div class="stage" style="margin-top:10px"><img src="data:image/jpeg;base64,${d.frame}" style="max-height:420px;border-radius:10px"></div>` : ''}
-        ${rep ? `<div class="total"><b>${mins(rep.totalMinutes)}</b><span>استخدام النهاردة</span></div>` : ''}
-        <div style="display:flex;gap:8px;margin-top:8px"><button class="ghost" id="lan-stop">قطع الاتصال</button></div>`;
+        ${d.frame ? `<div class="stage"><img src="data:image/jpeg;base64,${d.frame}"></div>` : ''}
+        ${rep ? `<div class="total"><b>${mins(rep.totalMinutes)}</b><span>استخدام النهارده</span></div>` : ''}
+        <div class="row2"><button class="btn ghost sm" id="lan-stop">قطع الاتصال</button></div>`;
     }
-    return `<div style="margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:12px">
-      <div class="row"><div style="font-weight:700;font-size:14px">${esc(d.host)}:${d.port}</div>
-      <span class="badge ${d.state === 'connected' ? 'ok' : d.state === 'failed' ? 'bad' : 'warn'}">${esc(d.state)}</span></div>
+    return `<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
+      <div class="row"><div style="font-weight:700;font-size:13px" dir="ltr">${esc(d.host)}:${d.port}</div>
+      <span class="pill ${d.state === 'connected' ? 'ok' : d.state === 'failed' ? 'bad' : 'warn'}">${esc(d.state)}</span></div>
       ${inner}</div>`;
   }
 
@@ -506,50 +549,37 @@ const DL_HTML = `<div class="dl">
     const total = stats.ok + stats.fail;
     const rate = total ? Math.round(stats.ok / total * 100) : 0;
 
-    let html = DL_HTML + `<header>
-      <div class="brand">
-        <div class="logo">م</div>
-        <div>
-          <h1>لوحة متابعة التليفونات</h1>
-          <div class="sub">كود الشركة: ${esc(code)} · الإصدار ٢.٣</div>
-        </div>
-      </div>
-      <div style="display:flex;gap:8px;align-items:center">
-        <button class="ghost" id="reset">تصفير العدّاد</button>
-        <button class="ghost" id="signout">تغيير الكود</button>
-      </div>
-    </header>
-
-    <div class="stats">
-      <div class="stat"><div class="k">تليفونات مسجّلة</div><div class="v">${list.length}</div></div>
-      <div class="stat"><div class="k">أونلاين دلوقتي</div><div class="v">${online}</div></div>
-      <div class="stat"><div class="k">اتصالات مباشرة نجحت</div><div class="v">${stats.ok}<small> / ${total}</small></div></div>
-      <div class="stat"><div class="k">نسبة النجاح المباشر</div><div class="v">${rate}<small>%</small></div></div>
-    </div>`;
+    let html = header('تطبيق المدير · إصدار ٣.٠') +
+      `<div class="card" style="padding:10px 13px;margin-bottom:12px"><div class="row">
+        <span class="meta">كود الشركة</span>
+        <span style="font-weight:800;font-size:13px" dir="ltr">${esc(code)}</span></div></div>
+      <div class="stats">
+        <div class="stat"><div class="k">تليفونات مسجّلة</div><div class="v">${list.length}</div></div>
+        <div class="stat"><div class="k">أونلاين دلوقتي</div><div class="v">${online}</div></div>
+        <div class="stat"><div class="k">اتصالات نجحت</div><div class="v" dir="ltr">${stats.ok}<small> / ${total}</small></div></div>
+        <div class="stat"><div class="k">نسبة النجاح</div><div class="v" dir="ltr">${rate}<small>%</small></div></div>
+      </div>`;
 
     if (hasBridge()) {
-      html += `<div class="card" style="margin-bottom:14px">
-        <div class="row">
-          <h2>على نفس الشبكة — من غير إنترنت</h2>
-          <span class="badge ${lanDevices.length ? 'ok' : 'idle'}">${lanDevices.length} جهاز</span>
-        </div>
-        <div class="meta">البحث شغال على طول على الواي فاي. لو مفيش حاجة ظاهرة بعد شوية، ممكن الراوتر مانع الأجهزة تشوف بعض (AP isolation) — جرّب تقفل العزل من إعدادات الراوتر أو استخدم راوتر تاني.</div>
+      html += `<div class="card">
+        <div class="row"><h2>على نفس الشبكة — من غير إنترنت</h2>
+          <span class="pill ${lanDevices.length ? 'ok' : 'idle'}">${lanDevices.length} جهاز</span></div>
+        <div class="meta">البحث شغال على طول على الواي فاي. لو مفيش حاجة ظاهرة، ممكن الراوتر مانع الأجهزة تشوف بعض.</div>
         ${lanPanel()}
-        ${lanDevices.length ? `<div style="margin-top:10px;display:grid;gap:8px">` + lanDevices.map(d => `<div class="row" style="border:1px solid var(--line);border-radius:12px;padding:10px 12px">
-            <div><div style="font-weight:700;font-size:14px">${esc(d.employee || d.name || 'موظف')}</div>
-            <div class="meta">${esc(d.model || '')} · ${esc(d.host)}:${d.port}</div></div>
-            <button data-lan="${esc(d.host)}|${d.port}">اتصل</button>
-          </div>`).join('') + `</div>` : ''}
+        ${lanDevices.length ? `<div style="margin-top:10px;display:grid;gap:8px">` + lanDevices.map(d => `<div class="row" style="border:1px solid var(--line);border-radius:var(--r2);padding:10px 12px">
+            <div><div style="font-weight:700;font-size:13.5px">${esc(d.employee || d.name || 'موظف')}</div>
+            <div class="meta" dir="ltr">${esc(d.host)}:${d.port}</div></div>
+            <button class="btn sm" data-lan="${esc(d.host)}|${d.port}">اتصل</button></div>`).join('') + `</div>` : ''}
       </div>`;
     }
 
     if (!list.length) {
-      html += `<div class="empty">مفيش تليفونات مسجّلة على الكود ده لحد دلوقتي.<br>افتح تطبيق «متابعة» على تليفون الموظف، اكتب كود الشركة واسم الموظف، وخلّي التطبيق شغال.</div>`;
+      html += `<div class="empty">مفيش تليفونات مسجّلة على الكود ده لحد دلوقتي.<br>افتح تطبيق Ahmed على تليفون الموظف، اكتب كود الشركة واسم الموظف، وخلّي التطبيق شغال.</div>`;
     } else {
-      html += '<div class="grid">' + list.map(x => deviceCard(x.id, x.dev)).join('') + '</div>';
+      html += list.map(x => deviceCard(x.id, x.dev)).join('');
     }
 
-    html += `<div class="foot">البيانات والشاشة بتيجي من التليفون على طول (WebRTC مباشر، STUN بس — مفيش TURN ولا سيرفر بيخزّن).<br>اللي بيتبعت: اسم التطبيق · المدة · وقت الفتح · إجمالي اليوم · صورة الشاشة وقت المشاركة. مش بيتبعت: رسائل، صور، موقع، مكالمات.</div>`;
+    html += `<div class="foot">البيانات والشاشة بتيجي من التليفون على طول — مفيش سيرفر بيخزّن.<br>اللي بيتبعت: اسم التطبيق · المدة · وقت الفتح · صورة الشاشة وقت المشاركة بس.</div>`;
     appEl.innerHTML = html;
 
     if (active && active.stream) {
@@ -564,13 +594,8 @@ const DL_HTML = `<div class="dl">
       }
     }
 
-    const resetBtn = document.getElementById('reset');
-    if (resetBtn) resetBtn.onclick = () => { stats = { ok: 0, fail: 0 }; saveStats(); render(); };
-    const out = document.getElementById('signout');
-    if (out) out.onclick = () => { localStorage.removeItem('mutabaa_code'); location.search = ''; };
-    appEl.querySelectorAll('[data-connect]').forEach(b => {
-      b.onclick = () => connect(b.getAttribute('data-connect'));
-    });
+    const tb = document.getElementById('themeBtn'); if (tb) tb.onclick = openSheet;
+    appEl.querySelectorAll('[data-connect]').forEach(b => { b.onclick = () => connect(b.getAttribute('data-connect')); });
     appEl.querySelectorAll('[data-lan]').forEach(b => {
       b.onclick = () => {
         const parts = b.getAttribute('data-lan').split('|');
@@ -579,55 +604,55 @@ const DL_HTML = `<div class="dl">
         render();
       };
     });
-    const lanCodeEl = document.getElementById('lan-code');
-    if (lanCodeEl) {
-      lanCodeEl.addEventListener('input', () => {
-        const raw = lanCodeEl.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 12);
-        lanCodeEl.value = raw.replace(/(.{3})(?=.)/g, '$1-');
-      });
-    }
-    const lanGo = document.getElementById('lan-go');
-    if (lanGo) {
-      lanGo.onclick = () => {
-        lanCodeInput = ((document.getElementById('lan-code') || {}).value || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-        if (!lanActive || !lanCodeInput) return;
-        try { NativeBridge.saveCode(lanActive.host, lanCodeInput); } catch (e) {}
-        lanActive.state = 'connecting';
-        render();
-        try { NativeBridge.connectLan(lanActive.host, lanActive.port, lanCodeInput); }
-        catch (e) { lanActive.state = 'failed'; lanActive.note = 'الجسر مش متاح'; render(); }
-      };
-    }
-    const lanStop = document.getElementById('lan-stop');
-    if (lanStop) {
-      lanStop.onclick = () => {
-        try { NativeBridge.disconnectLan(); } catch (e) {}
-        lanActive = null;
-        render();
-      };
-    }
-    const devGo = document.getElementById('dev-go');
-    if (devGo) {
-      devGo.onclick = () => {
-        const v = (document.getElementById('dev-code') || {}).value || '';
-        if (!v.trim() || !active) return;
-        try { localStorage.setItem('mutabaa_dev_' + active.deviceId, v.trim()); } catch (e) {}
-        startConnect(active.deviceId, v.trim());
-      };
-    }
+    const lc = document.getElementById('lan-code');
+    if (lc) lc.addEventListener('input', () => {
+      const raw = lc.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 12);
+      lc.value = raw.replace(/(.{3})(?=.)/g, '$1-');
+    });
+    const lg = document.getElementById('lan-go');
+    if (lg) lg.onclick = () => {
+      lanCodeInput = ((document.getElementById('lan-code') || {}).value || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+      if (!lanActive || !lanCodeInput) return;
+      try { NativeBridge.saveCode(lanActive.host, lanCodeInput); } catch (e) {}
+      lanActive.state = 'connecting';
+      render();
+      try { NativeBridge.connectLan(lanActive.host, lanActive.port, lanCodeInput); }
+      catch (e) { lanActive.state = 'failed'; lanActive.note = 'الجسر مش متاح'; render(); }
+    };
+    const ls = document.getElementById('lan-stop');
+    if (ls) ls.onclick = () => { try { NativeBridge.disconnectLan(); } catch (e) {} lanActive = null; render(); };
+    const dg = document.getElementById('dev-go');
+    if (dg) dg.onclick = () => {
+      const v = (document.getElementById('dev-code') || {}).value || '';
+      if (!v.trim() || !active) return;
+      try { localStorage.setItem('mutabaa_dev_' + active.deviceId, v.trim()); } catch (e) {}
+      startConnect(active.deviceId, v.trim());
+    };
     const stop = appEl.querySelector('[data-stop]');
     if (stop) stop.onclick = () => disconnect();
   }
 
   if (hasBridge()) {
     try { lanDevices = JSON.parse(NativeBridge.lanList()) || []; } catch (e) {}
-    setInterval(() => {
-      try { lanDevices = JSON.parse(NativeBridge.lanList()) || []; } catch (e) {}
-    }, 4000);
+    setInterval(() => { try { lanDevices = JSON.parse(NativeBridge.lanList()) || []; } catch (e) {} }, 4000);
+  }
+
+  if (DEMO) {
+    devices = {
+      'dev-a7f3c92b41de': { employee: 'كريم عبد العال', model: 'Redmi Note 13', online: true, at: Date.now() - 20000 },
+      'dev-b1c8d4e6f2a9': { employee: 'سارة إبراهيم', model: 'Redmi 12C', online: true, at: Date.now() - 90000 },
+      'dev-c4d2e8a7b3f1': { employee: 'محمود سيد أحمد', model: 'SM-A155F', online: false, at: Date.now() - 3600000 }
+    };
+    active = { deviceId: 'dev-a7f3c92b41de', state: 'connected', path: 'lan', pathNote: 'مباشر — نفس الشبكة',
+      usage: { sharing: true, usage: { permission: true, totalMinutes: 340, apps: [
+        { name: 'واتساب', minutes: 108 }, { name: 'فيسبوك', minutes: 65 }, { name: 'يوتيوب', minutes: 52 },
+        { name: 'تيك توك', minutes: 40 }, { name: 'تلجرام', minutes: 25 }] } } };
+    stats = { ok: 24, fail: 2 };
   }
 
   setInterval(render, 5000);
   render();
+  if (params.get('sheet') === '1') openSheet();
 })();
 </script>
 </body>
