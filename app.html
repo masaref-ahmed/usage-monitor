@@ -66,6 +66,10 @@
     var v = String(raw || '').replace(/^dev-/i, '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
     return v.slice(0, 8);
   }
+  // التطبيق بيرفع بنفسه من كود جافا (مش من الصفحة) عشان الرفع ميتجمّدش في الخلفية.
+  var NATIVE_PUB = false;
+  try { NATIVE_PUB = !!(window.NativeBridge && NativeBridge.nativePublish && NativeBridge.nativePublish()); } catch (e) {}
+
   const NUM = deviceNumber(cfg.deviceId);
   if (!NUM) {
     document.body.innerHTML = '<div style="padding:24px;font-family:sans-serif">مفيش رقم جهاز.</div>';
@@ -278,6 +282,7 @@
   (async function initLink() {
     PK = await MBCrypto.deriveKey(NUM, 'presence');
     SK = await MBCrypto.deriveKey(NUM + '|' + cfg.deviceId, 'signal');
+    if (NATIVE_PUB) { setStatus('connected'); return; }
     await publishPresence();
     schedulePresence();
     startFrameLoop();
