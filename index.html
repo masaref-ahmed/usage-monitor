@@ -242,7 +242,15 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
     if (!v || !v.blob) { frames[key].jpeg = null; frames[key].at = 0; render(); return; }
     try {
       const d = await MBCrypto.decrypt(await MBCrypto.deriveKey(num + '|' + id, 'frame'), v.blob);
-      if (d && d.jpeg) { frames[key].jpeg = d.jpeg; frames[key].at = d.at || Date.now(); lastRefresh = Date.now(); render(); }
+      if (d && d.jpeg) {
+        frames[key].jpeg = d.jpeg;
+        frames[key].at = d.at || Date.now();
+        frames[key].dark = !!d.dark;
+        frames[key].bright = (typeof d.bright === 'number') ? d.bright : null;
+        frames[key].bytes = d.jpeg.length;
+        lastRefresh = Date.now();
+        render();
+      }
     } catch (e) {}
   }
 
@@ -313,6 +321,25 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
         || '<div class="hint">مفيش استخدام مسجّل النهارده.</div>'}</div>`;
   }
 
+  /* الفرق بين «اللقطة وصلت» و«اللقطة اتعرضت»: بنقول بالظبط إيه اللي حصل. */
+  function frameBlock(num, id, fr) {
+    if (!fr) return '';
+    if (!fr.jpeg) return `<div class="hint" style="margin-top:8px">مفيش لقطة دلوقتي — الموظف مش بيشارك الشاشة.</div>`;
+    const stale = (Date.now() - (fr.at || 0)) > 30000;
+    const kb = fr.bytes ? Math.round(fr.bytes / 1024) + ' كيلو' : '';
+    const bright = (fr.bright === null || fr.bright === undefined) ? '' : ' · سطوع ' + fr.bright + '/255';
+    const meta = `${esc(ago(fr.at))}${stale ? ' (قديمة — مش بيبعت دلوقتي)' : ''}${kb ? ' · ' + kb : ''}${bright}`;
+    if (fr.dark) {
+      return `<div class="stage" style="margin-top:10px;display:flex;align-items:center;justify-content:center;min-height:90px;background:#000;color:#9aa4b2;font-size:12.5px;text-align:center;padding:12px">
+          اللقطة وصلت بس الشاشة كانت سودا — غالبًا التليفون مقفول أو النظام مانع التصوير
+        </div>
+        <div class="hint" style="margin-top:6px">آخر لقطة ${meta}</div>`;
+    }
+    return `<div class="stage" style="margin-top:10px"><img src="data:image/jpeg;base64,${fr.jpeg}" style="width:100%;display:block"
+        onerror="this.parentNode.innerHTML='<div style=&quot;padding:12px;color:#f87171;font-size:12.5px;text-align:center&quot;>اللقطة وصلت بس المتصفح مش قادر يعرضها</div>'"></div>
+      <div class="hint" style="margin-top:6px">اللقطة وصلت واتعرضت — ${meta}</div>`;
+  }
+
   function deviceCard(num, id, dev) {
     // الرفع كل ٥ ثواني، فلو آخر بيانات أقدم من ٣٠ ثانية يبقى الجهاز مش بيوصل دلوقتي.
     const online = dev.online && (Date.now() - (dev.at || 0) < 30000);
@@ -326,8 +353,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
         <span class="pill ${online ? 'ok' : 'idle'}">${online ? 'بيوصل دلوقتي' : (dev.at ? 'آخر ظهور ' + esc(ago(dev.at)) : 'لسه مجاش منه حاجة')}</span>
       </div>
       <div class="row2"><button class="btn ghost sm" data-del="${esc(num)}">مسح الجهاز</button></div>
-      ${fr && fr.jpeg ? `<div class="stage" style="margin-top:10px"><img src="data:image/jpeg;base64,${fr.jpeg}" style="width:100%;display:block"></div>
-        <div class="hint" style="margin-top:6px">شاشة مباشرة — آخر لقطة ${esc(ago(fr.at))}${(Date.now() - (fr.at || 0) > 30000) ? ' (قديمة — مش بيبعت دلوقتي)' : ''}</div>` : ''}
+      ${frameBlock(num, id, fr)}
       ${u ? usageBlock(u, apps) : '<div class="hint" style="margin-top:8px">لسه مفيش استخدام متسجل من الجهاز ده.</div>'}
     </div>`;
   }

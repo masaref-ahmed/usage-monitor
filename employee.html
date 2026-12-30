@@ -253,6 +253,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.06em}
         '<div class="kv"><span class="k">آخر رفع للبيانات</span><span class="v">'+esc(pushLine())+'</span></div>'+
         '<div class="kv"><span class="k">آخر رد من فايربيز</span><span class="v" style="direction:ltr">'+esc(S.pubCode||'—')+'</span></div>'+
         '<div class="kv"><span class="k">آخر لقطة اتبعتت</span><span class="v">'+esc(frameLine())+'</span></div>'+
+        '<div class="kv"><span class="k">سطوع آخر لقطة</span><span class="v">'+esc((S.frameBright===undefined||S.frameBright<0)?'—':(S.frameBright+'/255'+((S.frameBright<10)?' (سودا)':'')))+'</span></div>'+
         '<div class="kv"><span class="k">سبب آخر فشل</span><span class="v">'+esc((S.pubErr||S.frameErr)||'مفيش')+'</span></div>'+
         '<div class="hint" style="text-align:right;direction:ltr;font-size:10.5px;margin-top:4px">'+esc(S.pubUrl||'')+'</div>'+
         '<div class="hint" style="text-align:right;margin-top:8px">لو المدير طلب يشوف الشاشة، أندرويد بيسألك الأول — لازم توافق بنفسك.</div>'+
