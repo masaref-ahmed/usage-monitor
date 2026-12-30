@@ -158,6 +158,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
   let theme = params.get('theme') || localStorage.getItem('mutabaa_theme') || 'ops';
 
   let db = null, devices = {}, active = null, stats = loadStats();
+  const frames = {}, frameRefs = {};
 
   function applyTheme(t) {
     theme = t || 'ops';
@@ -205,8 +206,8 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
   function grp(c) { var raw = String(c || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase(); return raw.replace(/(.{3})(?=.)/g, '$1-'); }
 
   const DL = `<div class="dl">
-      <a href="mutabaa-employee.apk"><b>تطبيق الموظف</b><span>الإصدار ٣.٤ · يتثبت على تليفون الموظف</span></a>
-      <a href="mutabaa-manager.apk"><b>تطبيق المدير</b><span>الإصدار ٣.٤ · يتثبت على تليفون المدير</span></a>
+      <a href="mutabaa-employee.apk"><b>تطبيق الموظف</b><span>الإصدار ٣.٥ · يتثبت على تليفون الموظف</span></a>
+      <a href="mutabaa-manager.apk"><b>تطبيق المدير</b><span>الإصدار ٣.٥ · يتثبت على تليفون المدير</span></a>
     </div>`;
 
   function openSheet() {
@@ -235,7 +236,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
   }
 
   function gate(msg) {
-    appEl.innerHTML = header('تطبيق المدير · إصدار ٣.٤') +
+    appEl.innerHTML = header('تطبيق المدير · إصدار ٣.٥') +
       `<h1>لوحة متابعة التليفونات</h1>
       <p class="lead">اكتب رقم الموظف اللي جالك مع التطبيق عشان تشوف تليفونات الموظفين.</p>
       <div class="card">
@@ -294,8 +295,23 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
       catch (e) { out[id] = { online: false, at: 0, locked: true }; }
     }
     devices = out;
+    Object.keys(out).forEach(watchFrame);
     render();
   });
+
+  function watchFrame(id) {
+    if (!db || frameRefs[id]) return;
+    const ref = db.ref('rooms/' + KEY + '/' + id + '/frame');
+    frameRefs[id] = ref;
+    ref.on('value', async snap => {
+      const v = snap.val();
+      if (!v || !v.blob) { delete frames[id]; render(); return; }
+      try {
+        const d = await MBCrypto.decrypt(await MBCrypto.deriveKey(KEY + '|' + id, 'frame'), v.blob);
+        if (d && d.jpeg) { frames[id] = { jpeg: d.jpeg, at: d.at || Date.now() }; render(); }
+      } catch (e) {}
+    });
+  }
 
   function disconnect(silent) {
     if (!active) return;
@@ -521,6 +537,8 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
         ${a ? '<button class="btn ghost sm" data-stop="1">قطع</button>' : ''}
       </div>
       ${stage}
+      ${frames[deviceId] ? `<div class="stage" style="margin-top:10px"><img src="data:image/jpeg;base64,${frames[deviceId].jpeg}" style="width:100%;display:block"></div>
+        <div class="hint" style="margin-top:6px">شاشة مباشرة — آخر لقطة ${esc(ago(frames[deviceId].at))}</div>` : ''}
       ${u ? usageBlock(u, apps) : ''}
       ${!a && u ? '<div class="hint" style="margin-top:6px">بيانات الاستخدام بتيجي مع تحديث الجهاز كل ٢٠ ثانية — مش محتاج اتصال.</div>' : ''}
     </div>`;
@@ -558,7 +576,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
     const total = stats.ok + stats.fail;
     const rate = total ? Math.round(stats.ok / total * 100) : 0;
 
-    let html = header('تطبيق المدير · إصدار ٣.٤') +
+    let html = header('تطبيق المدير · إصدار ٣.٥') +
       `<div class="card" style="padding:10px 13px;margin-bottom:12px"><div class="row">
         <span class="meta">رقم الموظف</span>
         <span style="font-weight:800;font-size:13px" dir="ltr">${esc(code)}</span></div></div>

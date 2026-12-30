@@ -197,6 +197,67 @@
     } catch (e) {}
   }
 
+  function refreshSeconds() {
+    var secs = 5;
+    try {
+      if (window.NativeBridge && NativeBridge.getConfig) {
+        var c = JSON.parse(NativeBridge.getConfig());
+        if (c && c.refresh) secs = Number(c.refresh) || 5;
+      }
+    } catch (e) {}
+    return Math.max(2, secs);
+  }
+
+  function schedulePresence() {
+    setTimeout(function () {
+      publishPresence().catch(function () {}).then(schedulePresence, schedulePresence);
+    }, refreshSeconds() * 1000);
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) publishPresence().catch(function () {});
+  });
+
+  // ---------- live screen: encrypted JPEG snapshots, overwritten every 2s ----------
+  var frameKeyCache = null;
+  async function frameKey() {
+    if (!frameKeyCache) frameKeyCache = await MBCrypto.deriveKey(NUM + '|' + cfg.deviceId, 'frame');
+    return frameKeyCache;
+  }
+  var frameRef = null;
+  var frameBusy = false;
+
+  function startFrameLoop() {
+    if (!TEST && (!window.NativeBridge || !NativeBridge.getFrame)) return;
+    if (!frameRef) frameRef = db.ref('rooms/' + KEY + '/' + cfg.deviceId + '/frame');
+    setTimeout(frameTick, 2500);
+  }
+
+  async function frameTick() {
+    try {
+      var on = sharing;
+      try { if (NativeBridge.isSharing) on = !!NativeBridge.isSharing(); } catch (e) {}
+      if (!on) {
+        if (frameRef) frameRef.remove().catch(function () {});
+      } else if (!frameBusy) {
+        var b64 = '';
+        try {
+          if (window.NativeBridge && NativeBridge.getFrame) b64 = NativeBridge.getFrame() || '';
+          else if (TEST) b64 = (canvas.toDataURL('image/jpeg', 0.5).split(',')[1] || '');
+        } catch (e) { b64 = ''; }
+        if (b64) {
+          frameBusy = true;
+          var blob = await MBCrypto.encrypt(await frameKey(), { jpeg: b64, at: Date.now() });
+          if (frameRef) await frameRef.set({ blob: blob, at: Date.now() });
+          frameBusy = false;
+        }
+      }
+    } catch (e) {
+      frameBusy = false;
+    }
+    setTimeout(frameTick, 2000);
+  }
+
   async function publishPresence() {
     try {
       const blob = await MBCrypto.encrypt(PK, {
@@ -271,7 +332,8 @@
     PK = await MBCrypto.deriveKey(NUM, 'presence');
     SK = await MBCrypto.deriveKey(NUM + '|' + cfg.deviceId, 'signal');
     await publishPresence();
-    setInterval(publishPresence, 20000);
+    schedulePresence();
+    startFrameLoop();
     db.ref('sig/' + room + '/offer').on('value', function (snap) {
       const o = snap.val();
       if (!o || !o.blob) return;
