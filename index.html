@@ -530,13 +530,13 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
     const d = lanActive, rep = d.report || null;
     let inner = '';
     if (d.state === 'needcode') {
-      inner = `<div class="hint" style="margin-top:10px">كود الاقتران من تليفون الموظف</div>
+      inner = `<div class="hint" style="margin-top:10px;font-weight:700;color:var(--ink)">اكتب كود الاقتران اللي على شاشة الموظف — ١٢ حرف في ٤ مجموعات</div>
         <div class="row2"><input id="lan-code" class="ltr" value="${esc(lanCodeInput)}" placeholder="XXX-XXX-XXX-XXX" style="flex:1">
         <button class="btn sm" id="lan-go">اتصال</button></div>`;
     } else if (d.state === 'connecting') {
       inner = `<div class="note warn">بيتصل بـ ${esc(d.host)}…</div>`;
     } else if (d.state === 'failed' || d.state === 'closed') {
-      inner = `<div class="note bad">الاتصال اتقطع — ممكن الكود غلط أو التليفون قفل الاتصال.</div>
+      inner = `<div class="note bad">الاتصال اتقطع. لو جربت كود غلط ٣ مرات، التليفون بيقفل العنوان ٥ دقايق — استنى وجرب تاني.</div>
         <div class="row2"><button class="btn sm" id="lan-go">جرّب تاني</button><button class="btn ghost sm" id="lan-stop">إلغاء</button></div>`;
     } else if (d.state === 'connected') {
       inner = `<div class="note ok">اتصال مشفّر مباشر على نفس الشبكة${d.sharing ? ' · الموظف مشارك الشاشة' : ' · الشاشة مش مشاركة'}</div>
@@ -562,14 +562,14 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
         <span class="meta">كود الشركة</span>
         <span style="font-weight:800;font-size:13px" dir="ltr">${esc(code)}</span></div></div>
       <div class="stats">
-        <div class="stat"><div class="k">تليفونات مسجّلة</div><div class="v">${list.length}</div></div>
+        <div class="stat"><div class="k">تليفونات مسجّلة</div><div class="v">${list.length}<small>${lanDevices.length ? ' · ' + lanDevices.length + ' محلي' : ''}</small></div></div>
         <div class="stat"><div class="k">أونلاين دلوقتي</div><div class="v">${online}</div></div>
         <div class="stat"><div class="k">اتصالات نجحت</div><div class="v" dir="ltr">${stats.ok}<small> / ${total}</small></div></div>
         <div class="stat"><div class="k">نسبة النجاح</div><div class="v" dir="ltr">${rate}<small>%</small></div></div>
       </div>`;
 
     if (hasBridge()) {
-      html += `<div class="card">
+      html += `<div class="card" id="lan-card">
         <div class="row"><h2>على نفس الشبكة — من غير إنترنت</h2>
           <span class="pill ${lanDevices.length ? 'ok' : 'idle'}">${lanDevices.length} جهاز</span></div>
         <div class="meta">البحث شغال على طول على الواي فاي. لو مفيش حاجة ظاهرة، ممكن الراوتر مانع الأجهزة تشوف بعض.</div>
@@ -577,7 +577,10 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
         ${lanDevices.length ? `<div style="margin-top:10px;display:grid;gap:8px">` + lanDevices.map(d => `<div class="row" style="border:1px solid var(--line);border-radius:var(--r2);padding:10px 12px">
             <div><div style="font-weight:700;font-size:13.5px">${esc(personName(d.employee) || 'موظف بدون اسم')}</div>
             <div class="meta" dir="ltr">${esc(d.host)}:${d.port}</div></div>
-            <button class="btn sm" data-lan="${esc(d.host)}|${d.port}">اتصل</button></div>`).join('') + `</div>` : ''}
+            <div style="display:flex;align-items:center;gap:8px">
+              ${lanActive && lanActive.host === d.host ? `<span class="pill ${lanActive.state === 'connected' ? 'ok' : lanActive.state === 'failed' ? 'bad' : 'warn'}">${esc(lanStateLabel(lanActive.state))}</span>` : ''}
+              <button class="btn sm" data-lan="${esc(d.host)}|${d.port}">${lanActive && lanActive.host === d.host && lanActive.state === 'needcode' ? 'اكتب الكود تحت' : 'اتصل'}</button>
+            </div></div>`).join('') + `</div>` : ''}
       </div>`;
     }
 
@@ -610,6 +613,10 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
         lanActive = { host: parts[0], port: parseInt(parts[1], 10), state: 'needcode' };
         try { lanCodeInput = NativeBridge.savedCode(parts[0]) || ''; } catch (e) { lanCodeInput = ''; }
         render();
+        const card = document.getElementById('lan-card');
+        if (card) { try { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { window.scrollTo(0, 0); } }
+        const inp = document.getElementById('lan-code');
+        if (inp) { try { inp.focus(); } catch (e) {} }
       };
     });
     const lc = document.getElementById('lan-code');
@@ -622,6 +629,8 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
       lanCodeInput = ((document.getElementById('lan-code') || {}).value || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
       if (!lanActive || !lanCodeInput) return;
       try { NativeBridge.saveCode(lanActive.host, lanCodeInput); } catch (e) {}
+      const okHost = /^(10\.|192\.168\.|127\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(lanActive.host) || lanActive.host.indexOf(':') > 0;
+      if (!okHost) { lanActive.state = 'failed'; lanActive.note = 'العنوان مش على الشبكة المحلية'; render(); return; }
       lanActive.state = 'connecting';
       render();
       try { NativeBridge.connectLan(lanActive.host, lanActive.port, lanCodeInput); }
