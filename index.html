@@ -205,8 +205,8 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
   function grp(c) { var raw = String(c || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase(); return raw.replace(/(.{3})(?=.)/g, '$1-'); }
 
   const DL = `<div class="dl">
-      <a href="mutabaa-employee.apk"><b>تطبيق الموظف</b><span>الإصدار ٣.٠ · يتثبت على تليفون الموظف</span></a>
-      <a href="mutabaa-manager.apk"><b>تطبيق المدير</b><span>الإصدار ٣.٠ · يتثبت على تليفون المدير</span></a>
+      <a href="mutabaa-employee.apk"><b>تطبيق الموظف</b><span>الإصدار ٣.١ · يتثبت على تليفون الموظف</span></a>
+      <a href="mutabaa-manager.apk"><b>تطبيق المدير</b><span>الإصدار ٣.١ · يتثبت على تليفون المدير</span></a>
     </div>`;
 
   function openSheet() {
@@ -235,7 +235,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
   }
 
   function gate(msg) {
-    appEl.innerHTML = header('تطبيق المدير · إصدار ٣.٠') +
+    appEl.innerHTML = header('تطبيق المدير · إصدار ٣.١') +
       `<h1>لوحة متابعة التليفونات</h1>
       <p class="lead">اكتب كود الشركة اللي جالك مع التطبيق عشان تشوف تليفونات الموظفين.</p>
       <div class="card">
@@ -512,7 +512,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
     return `<div class="card">
       <div class="row">
         <div><h2>${esc(personName(dev.employee) || 'موظف بدون اسم')}</h2>
-          <div class="meta">${esc(dev.model || 'تليفون')} · ${online ? 'أونلاين' : 'آخر ظهور ' + esc(ago(dev.at))}</div></div>
+          <div class="meta">${esc(dev.model || 'تليفون')} · ${online ? 'متصل' : 'آخر ظهور ' + esc(ago(dev.at))}</div></div>
         ${stateBadge(a)}
       </div>
       ${a && a.state === 'connected' ? `<div class="note ok">${esc(a.pathNote || 'اتصال مباشر شغال')}${a.usage && a.usage.sharing ? ' · الموظف مشارك الشاشة' : ' · الشاشة مش مشاركة'}</div>` : ''}
@@ -557,13 +557,13 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
     const total = stats.ok + stats.fail;
     const rate = total ? Math.round(stats.ok / total * 100) : 0;
 
-    let html = header('تطبيق المدير · إصدار ٣.٠') +
+    let html = header('تطبيق المدير · إصدار ٣.١') +
       `<div class="card" style="padding:10px 13px;margin-bottom:12px"><div class="row">
         <span class="meta">كود الشركة</span>
         <span style="font-weight:800;font-size:13px" dir="ltr">${esc(code)}</span></div></div>
       <div class="stats">
         <div class="stat"><div class="k">تليفونات مسجّلة</div><div class="v">${list.length}<small>${lanDevices.length ? ' · ' + lanDevices.length + ' محلي' : ''}</small></div></div>
-        <div class="stat"><div class="k">أونلاين دلوقتي</div><div class="v">${online}</div></div>
+        <div class="stat"><div class="k">متصل دلوقتي</div><div class="v">${online}</div></div>
         <div class="stat"><div class="k">اتصالات نجحت</div><div class="v" dir="ltr">${stats.ok}<small> / ${total}</small></div></div>
         <div class="stat"><div class="k">نسبة النجاح</div><div class="v" dir="ltr">${rate}<small>%</small></div></div>
       </div>`;
