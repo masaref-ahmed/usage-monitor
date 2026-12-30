@@ -196,13 +196,18 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
     return rooms[num].pk;
   }
 
+  let lastRefresh = Date.now();
+
   function subscribe(num) {
     if (!db || rooms[num]) return;
     rooms[num] = { devices: {}, loaded: false, pk: null };
     MBCrypto.deriveKey(num, 'presence').then(k => { if (rooms[num]) rooms[num].pk = k; }).catch(() => {});
     const ref = db.ref('rooms/' + num);
     rooms[num].ref = ref;
-    ref.on('value', async snap => {
+    ref.on('value', snap => applySnapshot(num, snap));
+  }
+
+  async function applySnapshot(num, snap) {
       if (!rooms[num]) return;
       if (!rooms[num].pk) {
         try { rooms[num].pk = await MBCrypto.deriveKey(num, 'presence'); } catch (e) { return; }
@@ -219,22 +224,46 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
       }
       rooms[num].devices = out;
       rooms[num].loaded = true;
+      lastRefresh = Date.now();
       render();
-    });
   }
 
   function watchFrame(num, id) {
     const key = num + '|' + id;
     if (frames[key] && frames[key].ref) return;
     frames[key] = { jpeg: null, at: 0, ref: db.ref('rooms/' + num + '/' + id + '/frame') };
-    frames[key].ref.on('value', async snap => {
-      const v = snap.val();
-      if (!v || !v.blob) { frames[key].jpeg = null; render(); return; }
-      try {
-        const d = await MBCrypto.decrypt(await MBCrypto.deriveKey(num + '|' + id, 'frame'), v.blob);
-        if (d && d.jpeg) { frames[key].jpeg = d.jpeg; frames[key].at = d.at || Date.now(); render(); }
-      } catch (e) {}
+    frames[key].ref.on('value', snap => applyFrame(num, id, snap));
+  }
+
+  async function applyFrame(num, id, snap) {
+    const key = num + '|' + id;
+    if (!frames[key]) return;
+    const v = snap.val();
+    if (!v || !v.blob) { frames[key].jpeg = null; frames[key].at = 0; render(); return; }
+    try {
+      const d = await MBCrypto.decrypt(await MBCrypto.deriveKey(num + '|' + id, 'frame'), v.blob);
+      if (d && d.jpeg) { frames[key].jpeg = d.jpeg; frames[key].at = d.at || Date.now(); lastRefresh = Date.now(); render(); }
+    } catch (e) {}
+  }
+
+  /* زرار «تحديث»: يقرا كل الأجهزة واللقطات من فايربيز من جديد على طول. */
+  async function refreshAll(btn) {
+    if (btn) { btn.disabled = true; btn.textContent = 'بيحدّث…'; }
+    const jobs = [];
+    numbers.forEach(num => {
+      const room = rooms[num];
+      if (!room || !room.ref) { subscribe(num); return; }
+      jobs.push(room.ref.once('value').then(snap => applySnapshot(num, snap)).catch(() => {}));
     });
+    Object.keys(frames).forEach(key => {
+      const f = frames[key];
+      if (!f || !f.ref) return;
+      const parts = key.split('|');
+      jobs.push(f.ref.once('value').then(snap => applyFrame(parts[0], parts[1], snap)).catch(() => {}));
+    });
+    await Promise.all(jobs);
+    lastRefresh = Date.now();
+    render();
   }
 
   function addNumber(raw) {
@@ -258,7 +287,10 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
   function header(sub) {
     return `<div class="top"><div class="brand"><div class="mark">A</div><div>
         <div class="bn">Ahmed</div><div class="bs">${sub}</div></div></div>
-      <button class="tbtn" id="themeBtn">الشكل</button></div>`;
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="tbtn" id="refreshBtn" title="اقرأ كل الأجهزة من جديد">تحديث</button>
+        <button class="tbtn" id="themeBtn">الشكل</button>
+      </div></div>`;
   }
 
   function openSheet() {
@@ -338,12 +370,13 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
         <div class="stat"><div class="k">أجهزة في القايمة</div><div class="v">${numbers.length}</div></div>
         <div class="stat"><div class="k">بيوصلوا دلوقتي</div><div class="v">${onlineCount}</div></div>
         <div class="stat"><div class="k">أجهزة ليها بيانات</div><div class="v">${totalDevices}</div></div>
-        <div class="stat"><div class="k">آخر تحديث</div><div class="v" style="font-size:15px">${new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}</div></div>
+        <div class="stat"><div class="k">آخر تحديث</div><div class="v" style="font-size:15px">${new Date(lastRefresh).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</div></div>
       </div>` + (body || `<div class="empty">لسه مفيش أجهزة. اكتب رقم الموظف فوق وابدأ.</div>`) +
       `<div class="foot">الاستخدام واللقطات بتيجوا من التطبيق على فايربيز مشفّرة — من أي شبكة، من غير أي اتصال مباشر.</div>`;
 
     appEl.innerHTML = html;
     const tb = document.getElementById('themeBtn'); if (tb) tb.onclick = openSheet;
+    const rb = document.getElementById('refreshBtn'); if (rb) rb.onclick = () => refreshAll(rb);
     const add = document.getElementById('addNum');
     if (add) add.onclick = () => {
       const el = document.getElementById('newNum');
