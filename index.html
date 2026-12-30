@@ -153,7 +153,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
 
   const params = new URLSearchParams(location.search);
   const DEMO = params.get('demo') === '1';
-  const code = (params.get('c') || localStorage.getItem('mutabaa_code') || (DEMO ? 'MB-7K2Q-4XRT-9WMD' : '')).toUpperCase();
+  const code = (params.get('c') || localStorage.getItem('mutabaa_code') || (DEMO ? 'K7QD-2MXR' : '')).toUpperCase();
   const appEl = document.getElementById('app');
   let theme = params.get('theme') || localStorage.getItem('mutabaa_theme') || 'ops';
 
@@ -217,7 +217,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
       ${rows}
       <div class="row2" style="margin-top:14px">
         <button class="btn ghost sm" style="flex:1" id="s-reset">تصفير العدّاد</button>
-        <button class="btn ghost sm" style="flex:1" id="s-signout">تغيير كود الشركة</button>
+        <button class="btn ghost sm" style="flex:1" id="s-signout">تغيير رقم الجهاز</button>
       </div>`;
     document.getElementById('sheet').classList.add('on');
     document.querySelectorAll('#sheetin .opt').forEach(el => {
@@ -237,12 +237,12 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
   function gate(msg) {
     appEl.innerHTML = header('تطبيق المدير · إصدار ٣.١') +
       `<h1>لوحة متابعة التليفونات</h1>
-      <p class="lead">اكتب كود الشركة اللي جالك مع التطبيق عشان تشوف تليفونات الموظفين.</p>
+      <p class="lead">اكتب رقم الجهاز اللي جالك مع التطبيق عشان تشوف تليفونات الموظفين.</p>
       <div class="card">
-        <h2>كود الشركة</h2>
-        <input id="code" class="ltr" placeholder="MB-XXXX-XXXX-XXXX" autocomplete="off" style="margin-top:10px">
+        <h2>رقم الجهاز</h2>
+        <input id="code" class="ltr" placeholder="XXXX-XXXX" autocomplete="off" style="margin-top:10px">
         <button class="btn wide" id="go" style="margin-top:10px">دخول</button>
-        <button class="btn ghost wide" id="newco" style="margin-top:8px">أنشئ كود شركة جديد</button>
+        <button class="btn ghost wide" id="newco" style="margin-top:8px">امسح الرقم</button>
         ${msg ? `<div class="note bad">${esc(msg)}</div>` : ''}
       </div>` + DL +
       `<div class="foot">كل اللي بيتفتح على تليفون الموظف بيتشاف هنا لحظة بلحظة.<br>مفيش سيرفر بيخزّن — الاتصال مباشر ومشفّر.</div>`;
@@ -273,11 +273,14 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
     }
   }
 
-  const KEY = roomKey(code);
+  function deviceNumber(raw) {
+    return String(raw || '').replace(/^dev-/i, '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 8);
+  }
+  const KEY = deviceNumber(code);
   let PK = null;
   if (!DEMO && window.MBCrypto) {
     (async () => {
-      try { PK = await MBCrypto.deriveKey(code, 'presence'); } catch (e) { PK = null; }
+      try { PK = await MBCrypto.deriveKey(KEY, 'presence'); } catch (e) { PK = null; }
     })();
   }
 
@@ -320,7 +323,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
     disconnect(true);
     const room = KEY + '__' + deviceId;
     let SK;
-    try { SK = await MBCrypto.deriveKey(code + '|' + deviceId, 'signal'); }
+    try { SK = await MBCrypto.deriveKey(KEY + '|' + deviceId, 'signal'); }
     catch (e) { active = { deviceId: deviceId, state: 'failed', message: 'التشفير مش متاح على الجهاز ده.' }; render(); return; }
     const attempt = { deviceId: deviceId, state: 'connecting', usage: null, startedAt: Date.now(), ok: false, message: '', retryAt: 0 };
     active = attempt;
@@ -556,7 +559,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
 
     let html = header('تطبيق المدير · إصدار ٣.١') +
       `<div class="card" style="padding:10px 13px;margin-bottom:12px"><div class="row">
-        <span class="meta">كود الشركة</span>
+        <span class="meta">رقم الجهاز</span>
         <span style="font-weight:800;font-size:13px" dir="ltr">${esc(code)}</span></div></div>
       <div class="stats">
         <div class="stat"><div class="k">تليفونات مسجّلة</div><div class="v">${list.length}<small>${lanDevices.length ? ' · ' + lanDevices.length + ' محلي' : ''}</small></div></div>
@@ -582,7 +585,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
     }
 
     if (!list.length) {
-      html += `<div class="empty">مفيش تليفونات مسجّلة على الكود ده لحد دلوقتي.<br>افتح تطبيق Ahmed على تليفون الموظف، اكتب كود الشركة واسم الموظف، وخلّي التطبيق شغال.</div>`;
+      html += `<div class="empty">مفيش تليفونات مسجّلة على الكود ده لحد دلوقتي.<br>افتح تطبيق Ahmed على تليفون الموظف، اكتب رقم الجهاز واسم الموظف، وخلّي التطبيق شغال.</div>`;
     } else {
       html += list.map(x => deviceCard(x.id, x.dev)).join('');
     }
