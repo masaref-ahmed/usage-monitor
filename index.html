@@ -198,10 +198,15 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
 
   function subscribe(num) {
     if (!db || rooms[num]) return;
-    rooms[num] = { devices: {}, loaded: false, pk: MBCrypto.deriveKey(num, 'presence') };
+    rooms[num] = { devices: {}, loaded: false, pk: null };
+    MBCrypto.deriveKey(num, 'presence').then(k => { if (rooms[num]) rooms[num].pk = k; }).catch(() => {});
     const ref = db.ref('rooms/' + num);
     rooms[num].ref = ref;
     ref.on('value', async snap => {
+      if (!rooms[num]) return;
+      if (!rooms[num].pk) {
+        try { rooms[num].pk = await MBCrypto.deriveKey(num, 'presence'); } catch (e) { return; }
+      }
       const raw = snap.val() || {};
       const out = {};
       for (const id of Object.keys(raw)) {
