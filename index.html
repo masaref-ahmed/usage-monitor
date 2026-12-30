@@ -205,8 +205,8 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
   function grp(c) { var raw = String(c || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase(); return raw.replace(/(.{3})(?=.)/g, '$1-'); }
 
   const DL = `<div class="dl">
-      <a href="mutabaa-employee.apk"><b>تطبيق الموظف</b><span>الإصدار ٣.٢ · يتثبت على تليفون الموظف</span></a>
-      <a href="mutabaa-manager.apk"><b>تطبيق المدير</b><span>الإصدار ٣.٢ · يتثبت على تليفون المدير</span></a>
+      <a href="mutabaa-employee.apk"><b>تطبيق الموظف</b><span>الإصدار ٣.٣ · يتثبت على تليفون الموظف</span></a>
+      <a href="mutabaa-manager.apk"><b>تطبيق المدير</b><span>الإصدار ٣.٣ · يتثبت على تليفون المدير</span></a>
     </div>`;
 
   function openSheet() {
@@ -235,7 +235,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
   }
 
   function gate(msg) {
-    appEl.innerHTML = header('تطبيق المدير · إصدار ٣.٢') +
+    appEl.innerHTML = header('تطبيق المدير · إصدار ٣.٣') +
       `<h1>لوحة متابعة التليفونات</h1>
       <p class="lead">اكتب رقم الجهاز اللي جالك مع التطبيق عشان تشوف تليفونات الموظفين.</p>
       <div class="card">
@@ -558,7 +558,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
     const total = stats.ok + stats.fail;
     const rate = total ? Math.round(stats.ok / total * 100) : 0;
 
-    let html = header('تطبيق المدير · إصدار ٣.٢') +
+    let html = header('تطبيق المدير · إصدار ٣.٣') +
       `<div class="card" style="padding:10px 13px;margin-bottom:12px"><div class="row">
         <span class="meta">رقم الجهاز</span>
         <span style="font-weight:800;font-size:13px" dir="ltr">${esc(code)}</span></div></div>
@@ -586,7 +586,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
     }
 
     if (!list.length) {
-      html += `<div class="empty">مفيش تليفونات مسجّلة على الكود ده لحد دلوقتي.<br>افتح تطبيق Ahmed على تليفون الموظف، اكتب رقم الجهاز واسم الموظف، وخلّي التطبيق شغال.</div>`;
+      html += `<div class="empty">مفيش جهاز بالرقم <b dir="ltr">${esc(code)}</b>.<br>اتأكد من الرقم اللي على شاشة تطبيق الموظف (زي 7902-48D2)، ولو غلط امسحه واكتبه تاني.</div>`;
     } else {
       html += list.map(x => deviceCard(x.id, x.dev)).join('');
     }
