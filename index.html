@@ -311,10 +311,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
     const dev = devices[deviceId];
     if (!dev) return;
     disconnect(true);
-    let saved = '';
-    try { saved = localStorage.getItem('mutabaa_dev_' + deviceId) || ''; } catch (e) {}
-    active = { deviceId: deviceId, state: 'needcode', code: saved, message: '' };
-    render();
+    startConnect(deviceId, '');
   }
 
   async function startConnect(deviceId, deviceCode) {
@@ -323,7 +320,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
     disconnect(true);
     const room = KEY + '__' + deviceId;
     let SK;
-    try { SK = await MBCrypto.deriveKey(deviceCode, 'signal'); }
+    try { SK = await MBCrypto.deriveKey(code + '|' + deviceId, 'signal'); }
     catch (e) { active = { deviceId: deviceId, state: 'failed', message: 'التشفير مش متاح على الجهاز ده.' }; render(); return; }
     const attempt = { deviceId: deviceId, state: 'connecting', usage: null, startedAt: Date.now(), ok: false, message: '', retryAt: 0 };
     active = attempt;

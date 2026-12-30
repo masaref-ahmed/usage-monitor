@@ -162,8 +162,8 @@
     setStatus('failed', 'التشفير مش متاح على الجهاز ده — الاتصال مقفول.');
     return;
   }
-  if (!cfg.pairing) {
-    setStatus('failed', 'مفيش كود اقتران — افتح التطبيق واقرأ الكود للمدير.');
+  if (!cfg.company || !cfg.deviceId) {
+    setStatus('failed', 'التطبيق مش متسجل على شركة — افتح التطبيق وسجّل.');
     return;
   }
 
@@ -262,7 +262,7 @@
 
   (async function initLink() {
     PK = await MBCrypto.deriveKey(cfg.company, 'presence');
-    SK = await MBCrypto.deriveKey(cfg.pairing, 'signal');
+    SK = await MBCrypto.deriveKey(cfg.company + '|' + cfg.deviceId, 'signal');
     await publishPresence();
     setInterval(publishPresence, 20000);
     db.ref('sig/' + room + '/offer').on('value', function (snap) {
