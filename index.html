@@ -146,10 +146,10 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
   ];
   const RETRY_MS = 30000;
   const CONNECT_TIMEOUT = 25000;
-  const THEMES = [['ops','غرفة المراقبة','دارك · أرقام وتنبيهات · Tajawal'],
-                  ['corp','مؤسسي هادي','أبيض وأزرق · رسمي · IBM Plex'],
-                  ['cards','بطاقات كبيرة','كريمي · خط كبير · Cairo'],
-                  ['ledger','سجل اليوم','ورقي · Amiri · تقرير مطبوع']];
+  const THEMES = [['ops','غرفة المراقبة','دارك · أرقام وتنبيهات'],
+                  ['corp','مؤسسي هادي','أبيض وأزرق · رسمي'],
+                  ['cards','بطاقات كبيرة','كريمي · خط كبير'],
+                  ['ledger','سجل اليوم','ورقي · تقرير مطبوع']];
 
   const params = new URLSearchParams(location.search);
   const DEMO = params.get('demo') === '1';
@@ -465,9 +465,17 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
   };
   window.lanReport = function (json) { if (!lanActive) return; try { lanActive.report = JSON.parse(json); } catch (e) {} render(); };
   window.lanFrame = function (b64, sharing) { if (!lanActive) return; lanActive.frame = b64 || ''; lanActive.sharing = !!sharing; render(); };
-  function hasBridge() { return !!(window.NativeBridge && window.NativeBridge.lanList); }
+  function hasBridge() { return DEMO || !!(window.NativeBridge && window.NativeBridge.lanList); }
   window.lanUpdate = function (json) { try { lanDevices = JSON.parse(json) || []; render(); } catch (e) {} };
 
+  const LAN_STATE = { needcode: 'محتاج كود', connecting: 'بيتصل…', connected: 'متصل', failed: 'فشل الاتصال', closed: 'اتقفل' };
+  function lanStateLabel(st) { return LAN_STATE[st] || 'مش متصل'; }
+  function personName(raw) {
+    const v = String(raw == null ? '' : raw).trim();
+    if (!v) return '';
+    if (/^mutabaa-/i.test(v) || /^dev-/i.test(v) || /^[a-z]{2,}-[0-9a-f]{6,}$/i.test(v)) return '';
+    return v;
+  }
   function stateBadge(a) {
     if (!a) return '<span class="pill idle">مش متصل</span>';
     if (a.state === 'connected') return '<span class="pill ok">' + (a.path === 'lan' ? 'نفس الشبكة' : 'متصل مباشر') + '</span>';
@@ -503,7 +511,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
     }
     return `<div class="card">
       <div class="row">
-        <div><h2>${esc(dev.employee || 'موظف غير مسمّى')}</h2>
+        <div><h2>${esc(personName(dev.employee) || 'موظف بدون اسم')}</h2>
           <div class="meta">${esc(dev.model || 'تليفون')} · ${online ? 'أونلاين' : 'آخر ظهور ' + esc(ago(dev.at))}</div></div>
         ${stateBadge(a)}
       </div>
@@ -528,7 +536,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
     } else if (d.state === 'connecting') {
       inner = `<div class="note warn">بيتصل بـ ${esc(d.host)}…</div>`;
     } else if (d.state === 'failed' || d.state === 'closed') {
-      inner = `<div class="note bad">الاتصال اتقطع${d.note ? ': ' + esc(d.note) : ''} — ممكن الكود غلط أو التليفون قفل الاتصال.</div>
+      inner = `<div class="note bad">الاتصال اتقطع — ممكن الكود غلط أو التليفون قفل الاتصال.</div>
         <div class="row2"><button class="btn sm" id="lan-go">جرّب تاني</button><button class="btn ghost sm" id="lan-stop">إلغاء</button></div>`;
     } else if (d.state === 'connected') {
       inner = `<div class="note ok">اتصال مشفّر مباشر على نفس الشبكة${d.sharing ? ' · الموظف مشارك الشاشة' : ' · الشاشة مش مشاركة'}</div>
@@ -538,7 +546,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
     }
     return `<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
       <div class="row"><div style="font-weight:700;font-size:13px" dir="ltr">${esc(d.host)}:${d.port}</div>
-      <span class="pill ${d.state === 'connected' ? 'ok' : d.state === 'failed' ? 'bad' : 'warn'}">${esc(d.state)}</span></div>
+      <span class="pill ${d.state === 'connected' ? 'ok' : d.state === 'failed' ? 'bad' : 'warn'}">${esc(lanStateLabel(d.state))}</span></div>
       ${inner}</div>`;
   }
 
@@ -567,7 +575,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
         <div class="meta">البحث شغال على طول على الواي فاي. لو مفيش حاجة ظاهرة، ممكن الراوتر مانع الأجهزة تشوف بعض.</div>
         ${lanPanel()}
         ${lanDevices.length ? `<div style="margin-top:10px;display:grid;gap:8px">` + lanDevices.map(d => `<div class="row" style="border:1px solid var(--line);border-radius:var(--r2);padding:10px 12px">
-            <div><div style="font-weight:700;font-size:13.5px">${esc(d.employee || d.name || 'موظف')}</div>
+            <div><div style="font-weight:700;font-size:13.5px">${esc(personName(d.employee) || 'موظف بدون اسم')}</div>
             <div class="meta" dir="ltr">${esc(d.host)}:${d.port}</div></div>
             <button class="btn sm" data-lan="${esc(d.host)}|${d.port}">اتصل</button></div>`).join('') + `</div>` : ''}
       </div>`;
@@ -648,6 +656,10 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
         { name: 'واتساب', minutes: 108 }, { name: 'فيسبوك', minutes: 65 }, { name: 'يوتيوب', minutes: 52 },
         { name: 'تيك توك', minutes: 40 }, { name: 'تلجرام', minutes: 25 }] } } };
     stats = { ok: 24, fail: 2 };
+    lanDevices = [{ employee: 'كريم عبد العال', model: 'Redmi Note 13', host: '192.168.1.24', port: 8787 },
+                  { employee: '', model: '', host: '192.168.1.31', port: 8787 }];
+    lanActive = { host: '192.168.1.24', port: 8787, state: 'connected', sharing: false,
+      report: { totalMinutes: 43 } };
   }
 
   setInterval(render, 5000);
