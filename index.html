@@ -140,26 +140,15 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
     messagingSenderId: "943332657292",
     appId: "1:943332657292:web:f40e6988c5196b0cbd93a9"
   };
-  const ICE = [
-    { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] },
-    { urls: ["stun:stun.cloudflare.com:3478"] }
-  ];
-  const RETRY_MS = 30000;
-  const CONNECT_TIMEOUT = 25000;
   const THEMES = [['ops','غرفة المراقبة','دارك · أرقام وتنبيهات'],
                   ['corp','مؤسسي هادي','أبيض وأزرق · رسمي'],
                   ['cards','بطاقات كبيرة','كريمي · خط كبير'],
                   ['ledger','سجل اليوم','ورقي · تقرير مطبوع']];
-
   const params = new URLSearchParams(location.search);
   const DEMO = params.get('demo') === '1';
-  const code = (params.get('c') || (DEMO ? '7902-48D2' : '')).toUpperCase();
   const appEl = document.getElementById('app');
+
   let theme = params.get('theme') || localStorage.getItem('mutabaa_theme') || 'ops';
-
-  let db = null, devices = {}, active = null, stats = loadStats();
-  const frames = {}, frameRefs = {};
-
   function applyTheme(t) {
     theme = t || 'ops';
     document.documentElement.setAttribute('data-theme', theme);
@@ -167,32 +156,6 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
   }
   applyTheme(theme);
 
-  function loadStats() {
-    try { return JSON.parse(localStorage.getItem('mutabaa_stats_' + code) || '{"ok":0,"fail":0}'); }
-    catch (e) { return { ok: 0, fail: 0 }; }
-  }
-  function saveStats() {
-    try { localStorage.setItem('mutabaa_stats_' + code, JSON.stringify(stats)); } catch (e) {}
-  }
-  function roomKey(code) {
-    var s = 'mutabaa:v1:' + String(code || '').toUpperCase();
-    var h1 = 0x811c9dc5, h2 = 0x9e3779b9;
-    for (var i = 0; i < s.length; i++) {
-      var c = s.charCodeAt(i);
-      h1 = ((h1 ^ c) * 16777619) >>> 0;
-      h2 = (((h2 ^ c) * 2654435761) >>> 0) + i >>> 0;
-    }
-    return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
-  }
-  function newCompanyCode() {
-    var abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    var out = 'MB-';
-    for (var i = 0; i < 12; i++) {
-      if (i === 4 || i === 8) out += '-';
-      out += abc.charAt(Math.floor(Math.random() * abc.length));
-    }
-    return out;
-  }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
   function mins(m) { m = Math.round(m || 0); if (m < 60) return m + ' د'; const h = Math.floor(m / 60), r = m % 60; return h + ' س' + (r ? ' ' + r + ' د' : ''); }
   function ago(ts) {
@@ -203,492 +166,210 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
     if (s < 86400) return 'من ' + Math.floor(s / 3600) + ' ساعة';
     return 'من ' + Math.floor(s / 86400) + ' يوم';
   }
-  function grp(c) { var raw = String(c || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase(); return raw.replace(/(.{3})(?=.)/g, '$1-'); }
-
-  const DL = `<div class="dl">
-      <a href="mutabaa-employee.apk"><b>تطبيق الموظف</b><span>الإصدار ٣.٦ · يتثبت على تليفون الموظف</span></a>
-      <a href="mutabaa-manager.apk"><b>تطبيق المدير</b><span>الإصدار ٣.٦ · يتثبت على تليفون المدير</span></a>
-    </div>`;
-
-  function openSheet() {
-    const rows = THEMES.map((t, i) => `<div class="opt ${t[0] === theme ? 'on' : ''}" data-th="${t[0]}">
-        <div><b>${t[1]}</b><span>${t[2]}</span></div><div class="sw sw${i + 1}"></div></div>`).join('');
-    document.getElementById('sheetin').innerHTML = `<h3>شكل التطبيق</h3>
-      <p>اختار الشكل اللي يريحك — بيتحفظ ويفضل زي ما هو.</p>
-      ${rows}
-      <div class="row2" style="margin-top:14px">
-        <button class="btn ghost sm" style="flex:1" id="s-reset">تصفير العدّاد</button>
-        <button class="btn ghost sm" style="flex:1" id="s-signout">تغيير رقم الموظف</button>
-      </div>`;
-    document.getElementById('sheet').classList.add('on');
-    document.querySelectorAll('#sheetin .opt').forEach(el => {
-      el.onclick = () => { applyTheme(el.getAttribute('data-th')); document.getElementById('sheet').classList.remove('on'); render(); };
-    });
-    document.getElementById('s-reset').onclick = () => { stats = { ok: 0, fail: 0 }; saveStats(); document.getElementById('sheet').classList.remove('on'); render(); };
-    document.getElementById('s-signout').onclick = () => { location.search = ''; };
-  }
-  document.getElementById('sheet').onclick = function (e) { if (e.target === this) this.classList.remove('on'); };
-
-  function header(sub) {
-    return `<div class="top"><div class="brand"><div class="mark">A</div><div>
-        <div class="bn">Ahmed</div><div class="bs">${sub}</div></div></div>
-      <button class="tbtn" id="themeBtn">الشكل</button></div>`;
-  }
-
-  function gate(msg) {
-    appEl.innerHTML = header('تطبيق المدير · إصدار ٣.٦') +
-      `<h1>لوحة متابعة التليفونات</h1>
-      <p class="lead">اكتب رقم الموظف اللي جالك مع التطبيق عشان تشوف تليفونات الموظفين.</p>
-      <div class="card">
-        <h2>رقم الموظف</h2>
-        <input id="code" class="ltr" placeholder="XXXX-XXXX" autocomplete="off" style="margin-top:10px">
-        <button class="btn wide" id="go" style="margin-top:10px">دخول</button>
-        <button class="btn ghost wide" id="newco" style="margin-top:8px">مسح</button>
-        ${msg ? `<div class="note bad">${esc(msg)}</div>` : ''}
-      </div>` + DL +
-      `<div class="foot">كل اللي بيتفتح على تليفون الموظف بيتشاف هنا لحظة بلحظة.<br>مفيش سيرفر بيخزّن — الاتصال مباشر ومشفّر.</div>`;
-    document.getElementById('themeBtn').onclick = openSheet;
-    document.getElementById('go').onclick = () => {
-      const v = document.getElementById('code').value.trim().toUpperCase();
-      if (!v) return;
-      localStorage.setItem('mutabaa_code', v);
-      location.search = '?c=' + encodeURIComponent(v);
-    };
-    document.getElementById('newco').onclick = () => {
-      const c = newCompanyCode();
-      localStorage.setItem('mutabaa_code', c);
-      location.search = '?c=' + encodeURIComponent(c);
-    };
-    document.getElementById('code').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('go').click(); });
-  }
-
-  if (!code) { gate(''); return; }
-
-  if (!DEMO) {
-    try {
-      firebase.initializeApp(FB);
-      db = firebase.database();
-    } catch (e) {
-      appEl.innerHTML = header('تطبيق المدير') + '<div class="empty">مش قادر أوصل لقناة الاتصال: ' + esc(e.message) + '</div>';
-      return;
-    }
-  }
-
-  function deviceNumber(raw) {
-    return String(raw || '').replace(/^dev-/i, '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 8);
-  }
-  const KEY = deviceNumber(code);
-  let PK = null;
-  if (!DEMO && window.MBCrypto) {
-    (async () => {
-      try { PK = await MBCrypto.deriveKey(KEY, 'presence'); } catch (e) { PK = null; }
-    })();
-  }
-
-  if (!DEMO) db.ref('rooms/' + KEY).on('value', async snap => {
-    const raw = snap.val() || {};
-    const out = {};
-    for (const id of Object.keys(raw)) {
-      const blob = raw[id] && raw[id].blob;
-      if (!blob || !PK) { out[id] = { online: false, at: 0 }; continue; }
-      try { const d = await MBCrypto.decrypt(PK, blob); out[id] = d || {}; }
-      catch (e) { out[id] = { online: false, at: 0, locked: true }; }
-    }
-    devices = out;
-    Object.keys(out).forEach(watchFrame);
-    render();
-  });
-
-  function watchFrame(id) {
-    if (!db || frameRefs[id]) return;
-    const ref = db.ref('rooms/' + KEY + '/' + id + '/frame');
-    frameRefs[id] = ref;
-    ref.on('value', async snap => {
-      const v = snap.val();
-      if (!v || !v.blob) { delete frames[id]; render(); return; }
-      try {
-        const d = await MBCrypto.decrypt(await MBCrypto.deriveKey(KEY + '|' + id, 'frame'), v.blob);
-        if (d && d.jpeg) { frames[id] = { jpeg: d.jpeg, at: d.at || Date.now() }; render(); }
-      } catch (e) {}
-    });
-  }
-
-  function disconnect(silent) {
-    if (!active) return;
-    const a = active;
-    active = null;
-    clearTimeout(a.timeout);
-    clearTimeout(a.retry);
-    try { if (a.dc) a.dc.close(); } catch (e) {}
-    try { if (a.pc) a.pc.close(); } catch (e) {}
-    if (a.iceRef) a.iceRef.off();
-    if (a.ansRef) a.ansRef.off();
-    if (!silent) render();
-  }
-
-  function connect(deviceId) {
-    const dev = devices[deviceId];
-    if (!dev) return;
-    disconnect(true);
-    startConnect(deviceId, '');
-  }
-
-  async function startConnect(deviceId, deviceCode) {
-    const dev = devices[deviceId];
-    if (!dev || !db) return;
-    disconnect(true);
-    const room = KEY + '__' + deviceId;
-    let SK;
-    try { SK = await MBCrypto.deriveKey(KEY + '|' + deviceId, 'signal'); }
-    catch (e) { active = { deviceId: deviceId, state: 'failed', message: 'التشفير مش متاح على الجهاز ده.' }; render(); return; }
-    const attempt = { deviceId: deviceId, state: 'connecting', usage: null, startedAt: Date.now(), ok: false, message: '', retryAt: 0 };
-    active = attempt;
-    render();
-
-    const id = Date.now();
-    attempt.id = id;
-    const pc = new RTCPeerConnection({ iceServers: ICE });
-    attempt.pc = pc;
-    const dc = pc.createDataChannel('data');
-    attempt.dc = dc;
-    dc.onopen = () => {
-      attempt.state = 'connected';
-      attempt.ok = true;
-      if (!attempt.counted) { attempt.counted = true; stats.ok++; saveStats(); }
-      dc.send(JSON.stringify({ type: 'want-usage' }));
-      render();
-    };
-    dc.onmessage = ev => {
-      try {
-        const m = JSON.parse(ev.data);
-        if (m && m.type === 'usage') { attempt.usage = m; attempt.lastAt = Date.now(); render(); }
-      } catch (e) {}
-    };
-    dc.onclose = () => {
-      if (active !== attempt) return;
-      attempt.state = 'failed';
-      attempt.message = 'القناة اتقفلت';
-      scheduleRetry(attempt);
-    };
-    const iceRef = db.ref('sig/' + room + '/eice');
-    attempt.iceRef = iceRef;
-    iceRef.on('child_added', s => {
-      const v = s.val();
-      if (!v || !v.blob || active !== attempt) return;
-      MBCrypto.decrypt(SK, v.blob).then(m => {
-        if (!m || m.id !== id || active !== attempt) return;
-        pc.addIceCandidate(m.c).catch(() => {});
-      }).catch(() => {});
-    });
-    pc.onicecandidate = e => {
-      if (!e.candidate) return;
-      MBCrypto.encrypt(SK, { id: id, c: e.candidate.toJSON() }).then(blob => {
-        db.ref('sig/' + room + '/mice').push({ blob: blob });
-      }).catch(() => {});
-    };
-    pc.ontrack = e => { attempt.stream = e.streams[0]; render(); };
-    pc.onconnectionstatechange = () => {
-      if (active !== attempt) return;
-      const st = pc.connectionState;
-      if (st === 'connected') {
-        attempt.state = 'connected';
-        clearTimeout(attempt.timeout);
-        setTimeout(function () { labelPath(attempt); }, 800);
-        render();
-      } else if (st === 'failed') {
-        attempt.state = 'failed';
-        attempt.message = 'مفيش مسار مباشر بين التليفون والمتصفح — الشبكة بتمنع الاتصال المباشر.';
-        scheduleRetry(attempt);
-      } else if (st === 'disconnected') {
-        attempt.message = 'الاتصال اتقطع، بيحاول تاني…';
-        render();
-      }
-    };
-    attempt.timeout = setTimeout(() => {
-      if (active === attempt && attempt.state !== 'connected') {
-        attempt.state = 'failed';
-        attempt.message = 'مفيش استجابة من التليفون في ٢٥ ثانية.';
-        scheduleRetry(attempt);
-      }
-    }, CONNECT_TIMEOUT);
-    (async () => {
-      try {
-        db.ref('sig/' + room + '/mice').remove();
-        db.ref('sig/' + room + '/eice').remove();
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-        const blob = await MBCrypto.encrypt(SK, { id: id, sdp: { type: offer.type, sdp: offer.sdp } });
-        db.ref('sig/' + room + '/offer').set({ blob: blob });
-        const ansRef = db.ref('sig/' + room + '/answer');
-        attempt.ansRef = ansRef;
-        ansRef.on('value', s => {
-          const v = s.val();
-          if (!v || !v.blob || active !== attempt) return;
-          MBCrypto.decrypt(SK, v.blob).then(m => {
-            if (!m || m.id !== id || active !== attempt) return;
-            if (pc.signalingState === 'have-local-offer') pc.setRemoteDescription(m.sdp).catch(() => {});
-          }).catch(() => {
-            attempt.state = 'failed';
-            attempt.message = 'الكود مختلف عن اللي على تليفون الموظف.';
-            render();
-          });
-        });
-      } catch (e) {
-        attempt.state = 'failed';
-        attempt.message = 'خطأ: ' + e.message;
-        scheduleRetry(attempt);
-      }
-    })();
-  }
-
-  function isPrivate(addr) {
-    if (!addr) return false;
-    return /^10\./.test(addr) || /^192\.168\./.test(addr) ||
-           /^172\.(1[6-9]|2[0-9]|3[01])\./.test(addr) || /^169\.254\./.test(addr) ||
-           /\.local$/.test(addr) || addr === '::1' || /^fe80:/i.test(addr);
-  }
-  function labelPath(attempt) {
-    if (!attempt.pc) return;
-    attempt.pc.getStats().then(function (stats2) {
-      var pair = null, cands = {};
-      stats2.forEach(function (r) {
-        if (r.type === 'candidate-pair' && (r.state === 'succeeded' || r.selected) && (r.nominated || r.selected || r.state === 'succeeded')) pair = r;
-        if (r.type === 'local-candidate' || r.type === 'remote-candidate') cands[r.id] = r;
-      });
-      if (!pair) return;
-      var l = cands[pair.localCandidateId] || {}, r = cands[pair.remoteCandidateId] || {};
-      var lan = (l.candidateType === 'host' || r.candidateType === 'host' || isPrivate(l.address) || isPrivate(r.address)) &&
-                l.candidateType !== 'relay' && r.candidateType !== 'relay';
-      attempt.path = lan ? 'lan' : 'stun';
-      attempt.pathNote = lan ? 'مباشر — نفس الشبكة' : 'مباشر عبر الإنترنت (STUN)';
-      render();
-    }).catch(function () {});
-  }
-  function scheduleRetry(attempt) {
-    if (!attempt.counted) { attempt.counted = true; stats.fail++; saveStats(); }
-    clearTimeout(attempt.timeout);
-    attempt.retryAt = Date.now() + RETRY_MS;
-    render();
-    attempt.retry = setTimeout(() => { if (active !== attempt) return; connect(attempt.deviceId); }, RETRY_MS);
-  }
-
-  let lanDevices = [], lanActive = null, lanCodeInput = '';
-  window.lanState = function (state, note) {
-    if (!lanActive) return;
-    lanActive.state = state; lanActive.note = note || '';
-    if (state === 'connected') lanActive.code = lanCodeInput;
-    render();
-  };
-  window.lanReport = function (json) { if (!lanActive) return; try { lanActive.report = JSON.parse(json); } catch (e) {} render(); };
-  window.lanFrame = function (b64, sharing) { if (!lanActive) return; lanActive.frame = b64 || ''; lanActive.sharing = !!sharing; render(); };
-  function hasBridge() { return DEMO || !!(window.NativeBridge && window.NativeBridge.lanList); }
-  window.lanUpdate = function (json) { try { lanDevices = JSON.parse(json) || []; render(); } catch (e) {} };
-
-  const LAN_STATE = { needcode: 'محتاج كود', connecting: 'بيتصل…', connected: 'متصل', failed: 'فشل الاتصال', closed: 'اتقفل' };
-  function lanStateLabel(st) { return LAN_STATE[st] || 'مش متصل'; }
+  function normNumber(raw) { return String(raw || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 8); }
+  function fmtNumber(n) { const v = normNumber(n); return v.length > 4 ? v.slice(0, 4) + '-' + v.slice(4) : v; }
   function personName(raw) {
     const v = String(raw == null ? '' : raw).trim();
     if (!v) return '';
     if (/^mutabaa-/i.test(v) || /^dev-/i.test(v) || /^[a-z]{2,}-[0-9a-f]{6,}$/i.test(v)) return '';
     return v;
   }
-  function stateBadge(a) {
-    if (!a) return '<span class="pill idle">مش متصل</span>';
-    if (a.state === 'connected') return '<span class="pill ok">' + (a.path === 'lan' ? 'نفس الشبكة' : 'متصل مباشر') + '</span>';
-    if (a.state === 'failed') return '<span class="pill bad">فشل الاتصال</span>';
-    return '<span class="pill warn">بيتصل…</span>';
+
+  // ---------- stored numbers (each number = one device) ----------
+  let numbers = [];
+  try {
+    numbers = JSON.parse(localStorage.getItem('mutabaa_numbers') || '[]');
+    if (!Array.isArray(numbers)) numbers = [];
+  } catch (e) { numbers = []; }
+  numbers = numbers.map(normNumber).filter(Boolean);
+  const q = params.get('c');
+  if (q && numbers.indexOf(normNumber(q)) < 0) numbers.push(normNumber(q));
+
+  function saveNumbers() { try { localStorage.setItem('mutabaa_numbers', JSON.stringify(numbers)); } catch (e) {} }
+
+  let db = null;
+  const rooms = {};       // number -> { devices:{}, loaded:false, ref, pk }
+  const frames = {};      // number|id -> {jpeg, at}
+
+  function pkFor(num) {
+    if (!rooms[num].pk) rooms[num].pk = MBCrypto.deriveKey(num, 'presence');
+    return rooms[num].pk;
   }
 
+  function subscribe(num) {
+    if (!db || rooms[num]) return;
+    rooms[num] = { devices: {}, loaded: false, pk: MBCrypto.deriveKey(num, 'presence') };
+    const ref = db.ref('rooms/' + num);
+    rooms[num].ref = ref;
+    ref.on('value', async snap => {
+      const raw = snap.val() || {};
+      const out = {};
+      for (const id of Object.keys(raw)) {
+        if (id === 'frame') continue;
+        const blob = raw[id] && raw[id].blob;
+        if (!blob) { out[id] = { online: false, at: 0 }; continue; }
+        try { out[id] = (await MBCrypto.decrypt(rooms[num].pk, blob)) || {}; }
+        catch (e) { out[id] = { online: false, at: 0, locked: true }; }
+        watchFrame(num, id);
+      }
+      rooms[num].devices = out;
+      rooms[num].loaded = true;
+      render();
+    });
+  }
+
+  function watchFrame(num, id) {
+    const key = num + '|' + id;
+    if (frames[key] && frames[key].ref) return;
+    frames[key] = { jpeg: null, at: 0, ref: db.ref('rooms/' + num + '/' + id + '/frame') };
+    frames[key].ref.on('value', async snap => {
+      const v = snap.val();
+      if (!v || !v.blob) { frames[key].jpeg = null; render(); return; }
+      try {
+        const d = await MBCrypto.decrypt(await MBCrypto.deriveKey(num + '|' + id, 'frame'), v.blob);
+        if (d && d.jpeg) { frames[key].jpeg = d.jpeg; frames[key].at = d.at || Date.now(); render(); }
+      } catch (e) {}
+    });
+  }
+
+  function addNumber(raw) {
+    const n = normNumber(raw);
+    if (!n) return false;
+    if (numbers.indexOf(n) < 0) { numbers.push(n); saveNumbers(); subscribe(n); }
+    render();
+    return true;
+  }
+
+  function removeNumber(n) {
+    numbers = numbers.filter(x => x !== n);
+    saveNumbers();
+    if (rooms[n] && rooms[n].ref) { try { rooms[n].ref.off(); } catch (e) {} }
+    delete rooms[n];
+    Object.keys(frames).forEach(k => { if (k.indexOf(n + '|') === 0) { try { frames[k].ref && frames[k].ref.off(); } catch (e) {} delete frames[k]; } });
+    render();
+  }
+
+  // ---------- ui ----------
+  function header(sub) {
+    return `<div class="top"><div class="brand"><div class="mark">A</div><div>
+        <div class="bn">Ahmed</div><div class="bs">${sub}</div></div></div>
+      <button class="tbtn" id="themeBtn">الشكل</button></div>`;
+  }
+
+  function openSheet() {
+    const rows = THEMES.map((t, i) => `<div class="opt ${t[0] === theme ? 'on' : ''}" data-th="${t[0]}">
+        <div><b>${t[1]}</b><span>${t[2]}</span></div><div class="sw sw${i + 1}"></div></div>`).join('');
+    document.getElementById('sheetin').innerHTML = `<h3>شكل التطبيق</h3>
+      <p>اختار الشكل اللي يريحك — بيتحفظ ويفضل زي ما هو.</p>
+      ${rows}`;
+    document.getElementById('sheet').classList.add('on');
+    document.querySelectorAll('#sheetin .opt[data-th]').forEach(el => {
+      el.onclick = () => { applyTheme(el.getAttribute('data-th')); document.getElementById('sheet').classList.remove('on'); render(); };
+    });
+  }
+  document.getElementById('sheet').onclick = function (e) { if (e.target === this) this.classList.remove('on'); };
+
   function usageBlock(u, apps) {
-    if (!u) return '';
     return `<div class="total"><b>${mins(u.totalMinutes)}</b><span>استخدام النهارده</span></div>
       <div class="apps">${apps.map(x => `<div class="app"><div class="n">${esc(x.name)}</div><div class="m">${mins(x.minutes)}</div>
         <div class="bar"><i style="width:${Math.max(5, Math.round(x.minutes / Math.max(1, apps[0].minutes) * 100))}%"></i></div></div>`).join('')
         || '<div class="hint">مفيش استخدام مسجّل النهارده.</div>'}</div>`;
   }
 
-  function deviceCard(deviceId, dev) {
-    const a = active && active.deviceId === deviceId ? active : null;
+  function deviceCard(num, id, dev) {
     const online = dev.online && (Date.now() - (dev.at || 0) < 90000);
-    const u = (a && a.usage && a.usage.usage) ? a.usage.usage : (dev.usage || null);
-    const apps = u && u.apps ? u.apps.slice(0, 5) : [];
-    let stage = '';
-    if (a && a.state === 'needcode') {
-      stage = `<div style="margin-top:10px">
-        <div class="hint">اكتب كود الاقتران اللي على تليفون الموظف. من غيره مفيش اتصال.</div>
-        <div class="row2"><input id="dev-code" class="ltr" value="${esc(a.code || '')}" placeholder="XXX-XXX-XXX-XXX" style="flex:1">
-        <button class="btn sm" id="dev-go">اتصال</button></div></div>`;
-    } else if (a && a.state === 'failed') {
-      stage = `<div class="stage"><div class="ph">${esc(a.message || 'فشل الاتصال المباشر')}${a.retryAt ? '<br>هيعيد المحاولة تلقائيًا…' : ''}</div></div>`;
-    } else if (a && a.state === 'connecting') {
-      stage = `<div class="stage"><div class="ph">بيحاول يوصل مباشر…</div></div>`;
-    } else if (a) {
-      stage = `<div id="stage-${esc(deviceId)}" class="hint" style="margin-top:8px">متصل — مستني صورة الشاشة…</div>`;
-    }
+    const u = dev.usage || null;
+    const apps = u && u.apps ? u.apps.slice(0, 6) : [];
+    const fr = frames[num + '|' + id];
     return `<div class="card">
       <div class="row">
         <div><h2>${esc(personName(dev.employee) || 'موظف بدون اسم')}</h2>
-          <div class="meta">${esc(dev.model || 'تليفون')} · ${online ? 'متصل' : 'آخر ظهور ' + esc(ago(dev.at))}</div></div>
+          <div class="meta">${esc(dev.model || 'تليفون')} · رقم <b dir="ltr">${esc(fmtNumber(num))}</b></div></div>
         <span class="pill ${online ? 'ok' : 'idle'}">${online ? 'بيوصل دلوقتي' : 'آخر ظهور ' + esc(ago(dev.at))}</span>
       </div>
-      ${a && a.state === 'connected' ? `<div class="note ok">${esc(a.pathNote || 'اتصال مباشر شغال')}${a.usage && a.usage.sharing ? ' · الموظف مشارك الشاشة' : ' · الشاشة مش مشاركة'}</div>` : ''}
-      ${stage}
-      ${frames[deviceId] ? `<div class="stage" style="margin-top:10px"><img src="data:image/jpeg;base64,${frames[deviceId].jpeg}" style="width:100%;display:block"></div>
-        <div class="hint" style="margin-top:6px">شاشة مباشرة — آخر لقطة ${esc(ago(frames[deviceId].at))}</div>` : ''}
-      ${u ? usageBlock(u, apps) : ''}
-      ${!a && u ? '<div class="hint" style="margin-top:6px">بيانات الاستخدام بتيجي مع تحديث الجهاز كل ٢٠ ثانية — مش محتاج اتصال.</div>' : ''}
+      <div class="row2"><button class="btn ghost sm" data-del="${esc(num)}">مسح الجهاز</button></div>
+      ${fr && fr.jpeg ? `<div class="stage" style="margin-top:10px"><img src="data:image/jpeg;base64,${fr.jpeg}" style="width:100%;display:block"></div>
+        <div class="hint" style="margin-top:6px">شاشة مباشرة — آخر لقطة ${esc(ago(fr.at))}</div>` : ''}
+      ${u ? usageBlock(u, apps) : '<div class="hint" style="margin-top:8px">لسه مفيش استخدام متسجل من الجهاز ده.</div>'}
     </div>`;
   }
 
-  function lanPanel() {
-    if (!lanActive) return '';
-    const d = lanActive, rep = d.report || null;
-    let inner = '';
-    if (d.state === 'needcode') {
-      inner = `<div class="hint" style="margin-top:10px;font-weight:700;color:var(--ink)">اكتب كود الاقتران اللي على شاشة الموظف — ١٢ حرف في ٤ مجموعات</div>
-        <div class="row2"><input id="lan-code" class="ltr" value="${esc(lanCodeInput)}" placeholder="XXX-XXX-XXX-XXX" style="flex:1">
-        <button class="btn sm" id="lan-go">اتصال</button></div>`;
-    } else if (d.state === 'connecting') {
-      inner = `<div class="note warn">بيتصل بـ ${esc(d.host)}…</div>`;
-    } else if (d.state === 'failed' || d.state === 'closed') {
-      inner = `<div class="note bad">الاتصال اتقطع. لو جربت كود غلط ٣ مرات، التليفون بيقفل العنوان ٥ دقايق — استنى وجرب تاني.</div>
-        <div class="row2"><button class="btn sm" id="lan-go">جرّب تاني</button><button class="btn ghost sm" id="lan-stop">إلغاء</button></div>`;
-    } else if (d.state === 'connected') {
-      inner = `<div class="note ok">اتصال مشفّر مباشر على نفس الشبكة${d.sharing ? ' · الموظف مشارك الشاشة' : ' · الشاشة مش مشاركة'}</div>
-        ${d.frame ? `<div class="stage"><img src="data:image/jpeg;base64,${d.frame}"></div>` : ''}
-        ${rep ? `<div class="total"><b>${mins(rep.totalMinutes)}</b><span>استخدام النهارده</span></div>` : ''}
-        <div class="row2"><button class="btn ghost sm" id="lan-stop">قطع الاتصال</button></div>`;
-    }
-    return `<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
-      <div class="row"><div style="font-weight:700;font-size:13px" dir="ltr">${esc(d.host)}:${d.port}</div>
-      <span class="pill ${d.state === 'connected' ? 'ok' : d.state === 'failed' ? 'bad' : 'warn'}">${esc(lanStateLabel(d.state))}</span></div>
-      ${inner}</div>`;
+  function missingCard(num, loaded) {
+    return `<div class="card" style="border-style:dashed">
+      <div class="row"><div><h2>رقم <span dir="ltr">${esc(fmtNumber(num))}</span></h2>
+        <div class="meta">${loaded ? 'مفيش جهاز بالرقم ده' : 'بيدور على الجهاز…'}</div></div>
+        <button class="btn ghost sm" data-del="${esc(num)}">مسح</button></div>
+      ${loaded ? `<div class="note bad" style="margin-top:8px">مفيش جهاز مسجّل بالرقم ده. اتأكد من الرقم اللي على شاشة تطبيق الموظف (٨ حروف/أرقام)، وإن التطبيق مفتوح ومفعّل.</div>` : ''}
+    </div>`;
   }
 
   function render() {
-    const list = Object.keys(devices).map(id => ({ id: id, dev: devices[id] }));
-    list.sort((x, y) => (y.dev.at || 0) - (x.dev.at || 0));
-    const online = list.filter(x => x.dev.online && Date.now() - (x.dev.at || 0) < 90000).length;
-    const total = stats.ok + stats.fail;
-    const rate = total ? Math.round(stats.ok / total * 100) : 0;
+    let totalDevices = 0, onlineCount = 0, body = '';
 
-    let html = header('تطبيق المدير · إصدار ٣.٦') +
-      `<div class="card" style="padding:10px 13px;margin-bottom:12px"><div class="row">
-        <span class="meta">رقم الموظف</span>
-        <span style="font-weight:800;font-size:13px" dir="ltr">${esc(code)}</span></div></div>
+    numbers.forEach(num => {
+      const room = rooms[num];
+      if (!room) { body += missingCard(num, false); return; }
+      const ids = Object.keys(room.devices);
+      if (!ids.length) { body += missingCard(num, room.loaded); return; }
+      ids.forEach(id => {
+        totalDevices++;
+        const dev = room.devices[id];
+        if (dev.online && Date.now() - (dev.at || 0) < 90000) onlineCount++;
+        body += deviceCard(num, id, dev);
+      });
+    });
+
+    let html = header('تطبيق المدير · إصدار ٣.٦') + `
+      <div class="card" style="padding:12px 13px">
+        <h2 style="font-size:13.5px;color:var(--muted);font-weight:600">إضافة جهاز</h2>
+        <div class="row2" style="margin-top:8px">
+          <input id="newNum" class="ltr" placeholder="XXXX-XXXX" style="flex:1" autocomplete="off">
+          <button class="btn sm" id="addNum">إضافة</button>
+        </div>
+        <div class="hint" style="margin-top:6px">اكتب رقم الموظف اللي على شاشة تطبيقه — تقدر تضيف أكتر من جهاز، وكل واحد بيفضل في القايمة.</div>
+      </div>
       <div class="stats">
-        <div class="stat"><div class="k">تليفونات مسجّلة</div><div class="v">${list.length}<small>${lanDevices.length ? ' · ' + lanDevices.length + ' محلي' : ''}</small></div></div>
-        <div class="stat"><div class="k">متصل دلوقتي</div><div class="v">${online}</div></div>
-        <div class="stat"><div class="k">اتصالات نجحت</div><div class="v" dir="ltr">${stats.ok}<small> / ${total}</small></div></div>
-        <div class="stat"><div class="k">نسبة النجاح</div><div class="v" dir="ltr">${rate}<small>%</small></div></div>
-      </div>`;
+        <div class="stat"><div class="k">أجهزة في القايمة</div><div class="v">${numbers.length}</div></div>
+        <div class="stat"><div class="k">بيوصلوا دلوقتي</div><div class="v">${onlineCount}</div></div>
+        <div class="stat"><div class="k">أجهزة ليها بيانات</div><div class="v">${totalDevices}</div></div>
+        <div class="stat"><div class="k">آخر تحديث</div><div class="v" style="font-size:15px">${new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}</div></div>
+      </div>` + (body || `<div class="empty">لسه مفيش أجهزة. اكتب رقم الموظف فوق وابدأ.</div>`) +
+      `<div class="foot">الاستخدام واللقطات بتيجوا من التطبيق على فايربيز مشفّرة — من أي شبكة، من غير أي اتصال مباشر.</div>`;
 
-    if (false && hasBridge()) {
-      html += `<div class="card" id="lan-card">
-        <div class="row"><h2>على نفس الشبكة — من غير إنترنت</h2>
-          <span class="pill ${lanDevices.length ? 'ok' : 'idle'}">${lanDevices.length} جهاز</span></div>
-        <div class="meta">البحث شغال على طول على الواي فاي. لو مفيش حاجة ظاهرة، ممكن الراوتر مانع الأجهزة تشوف بعض.</div>
-        ${lanPanel()}
-        ${lanDevices.length ? `<div style="margin-top:10px;display:grid;gap:8px">` + lanDevices.map(d => `<div class="row" style="border:1px solid var(--line);border-radius:var(--r2);padding:10px 12px">
-            <div><div style="font-weight:700;font-size:13.5px">${esc(personName(d.employee) || 'موظف بدون اسم')}</div>
-            <div class="meta" dir="ltr">${esc(d.host)}:${d.port}</div></div>
-            <div style="display:flex;align-items:center;gap:8px">
-              ${lanActive && lanActive.host === d.host ? `<span class="pill ${lanActive.state === 'connected' ? 'ok' : lanActive.state === 'failed' ? 'bad' : 'warn'}">${esc(lanStateLabel(lanActive.state))}</span>` : ''}
-              <button class="btn sm" data-lan="${esc(d.host)}|${d.port}">${lanActive && lanActive.host === d.host && lanActive.state === 'needcode' ? 'اكتب الكود تحت' : 'اتصل'}</button>
-            </div></div>`).join('') + `</div>` : ''}
-      </div>`;
-    }
-
-    if (!list.length) {
-      html += `<div class="empty">مفيش جهاز بالرقم <b dir="ltr">${esc(code)}</b>.<br>اتأكد من الرقم اللي على شاشة تطبيق الموظف، ولو غلط اضغط «الشكل» ← «تغيير رقم الموظف» واكتبه تاني.</div>`;
-    } else {
-      html += list.map(x => deviceCard(x.id, x.dev)).join('');
-    }
-
-    html += `<div class="foot">البيانات والشاشة بتيجي من التليفون على طول — مفيش سيرفر بيخزّن.<br>اللي بيتبعت: اسم التطبيق · المدة · وقت الفتح · صورة الشاشة وقت المشاركة بس.</div>`;
     appEl.innerHTML = html;
-
-    if (active && active.stream) {
-      const holder = document.getElementById('stage-' + active.deviceId);
-      if (holder) {
-        holder.innerHTML = '';
-        const v = document.createElement('video');
-        v.autoplay = true; v.playsInline = true; v.muted = true;
-        v.srcObject = active.stream;
-        holder.appendChild(v);
-        v.play().catch(() => {});
-      }
-    }
-
     const tb = document.getElementById('themeBtn'); if (tb) tb.onclick = openSheet;
-    appEl.querySelectorAll('[data-connect]').forEach(b => { b.onclick = () => connect(b.getAttribute('data-connect')); });
-    appEl.querySelectorAll('[data-lan]').forEach(b => {
-      b.onclick = () => {
-        const parts = b.getAttribute('data-lan').split('|');
-        lanActive = { host: parts[0], port: parseInt(parts[1], 10), state: 'needcode' };
-        try { lanCodeInput = NativeBridge.savedCode(parts[0]) || ''; } catch (e) { lanCodeInput = ''; }
-        render();
-        const card = document.getElementById('lan-card');
-        if (card) { try { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { window.scrollTo(0, 0); } }
-        const inp = document.getElementById('lan-code');
-        if (inp) { try { inp.focus(); } catch (e) {} }
-      };
-    });
-    const lc = document.getElementById('lan-code');
-    if (lc) lc.addEventListener('input', () => {
-      const raw = lc.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 12);
-      lc.value = raw.replace(/(.{3})(?=.)/g, '$1-');
-    });
-    const lg = document.getElementById('lan-go');
-    if (lg) lg.onclick = () => {
-      lanCodeInput = ((document.getElementById('lan-code') || {}).value || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-      if (!lanActive || !lanCodeInput) return;
-      try { NativeBridge.saveCode(lanActive.host, lanCodeInput); } catch (e) {}
-      const okHost = /^(10\.|192\.168\.|127\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(lanActive.host) || lanActive.host.indexOf(':') > 0;
-      if (!okHost) { lanActive.state = 'failed'; lanActive.note = 'العنوان مش على الشبكة المحلية'; render(); return; }
-      lanActive.state = 'connecting';
-      render();
-      try { NativeBridge.connectLan(lanActive.host, lanActive.port, lanCodeInput); }
-      catch (e) { lanActive.state = 'failed'; lanActive.note = 'الجسر مش متاح'; render(); }
+    const add = document.getElementById('addNum');
+    if (add) add.onclick = () => {
+      const el = document.getElementById('newNum');
+      if (!el || !normNumber(el.value)) return;
+      addNumber(el.value);
     };
-    const ls = document.getElementById('lan-stop');
-    if (ls) ls.onclick = () => { try { NativeBridge.disconnectLan(); } catch (e) {} lanActive = null; render(); };
-    const dg = document.getElementById('dev-go');
-    if (dg) dg.onclick = () => {
-      const v = (document.getElementById('dev-code') || {}).value || '';
-      if (!v.trim() || !active) return;
-      try { localStorage.setItem('mutabaa_dev_' + active.deviceId, v.trim()); } catch (e) {}
-      startConnect(active.deviceId, v.trim());
-    };
-    const stop = appEl.querySelector('[data-stop]');
-    if (stop) stop.onclick = () => disconnect();
+    const inp = document.getElementById('newNum');
+    if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') add.click(); });
+    appEl.querySelectorAll('[data-del]').forEach(b => { b.onclick = () => removeNumber(b.getAttribute('data-del')); });
   }
 
-  if (hasBridge()) {
-    try { lanDevices = JSON.parse(NativeBridge.lanList()) || []; } catch (e) {}
-    setInterval(() => { try { lanDevices = JSON.parse(NativeBridge.lanList()) || []; } catch (e) {} }, 4000);
-  }
-
+  // ---------- boot ----------
   if (DEMO) {
-    devices = {
-      'dev-a7f3c92b41de': { employee: 'كريم عبد العال', model: 'Redmi Note 13', online: true, at: Date.now() - 20000 },
-      'dev-b1c8d4e6f2a9': { employee: 'سارة إبراهيم', model: 'Redmi 12C', online: true, at: Date.now() - 90000 },
-      'dev-c4d2e8a7b3f1': { employee: 'محمود سيد أحمد', model: 'SM-A155F', online: false, at: Date.now() - 3600000 }
-    };
-    active = { deviceId: 'dev-a7f3c92b41de', state: 'connected', path: 'lan', pathNote: 'مباشر — نفس الشبكة',
-      usage: { sharing: true, usage: { permission: true, totalMinutes: 340, apps: [
-        { name: 'واتساب', minutes: 108 }, { name: 'فيسبوك', minutes: 65 }, { name: 'يوتيوب', minutes: 52 },
-        { name: 'تيك توك', minutes: 40 }, { name: 'تلجرام', minutes: 25 }] } } };
-    stats = { ok: 24, fail: 2 };
-    lanDevices = [{ employee: 'كريم عبد العال', model: 'Redmi Note 13', host: '192.168.1.24', port: 8787 },
-                  { employee: '', model: '', host: '192.168.1.31', port: 8787 }];
-    lanActive = { host: '192.168.1.24', port: 8787, state: 'connected', sharing: false,
-      report: { totalMinutes: 43 } };
+    numbers = ['7902-48D2', '5748-984D'];
+    rooms['7902-48D2'] = { devices: { 'dev-1': { employee: 'بنين', model: 'Xiaomi 2209116AG', online: true, at: Date.now() - 4000,
+      usage: { totalMinutes: 63, apps: [{ name: 'واتساب', minutes: 22 }, { name: 'فيسبوك', minutes: 14 }, { name: 'يوتيوب', minutes: 11 }] } } }, loaded: true };
+    rooms['5748-984D'] = { devices: {}, loaded: true };
+    frames['7902-48D2|dev-1'] = { jpeg: null, at: 0 };
+    render();
+    return;
   }
 
+  try {
+    firebase.initializeApp(FB);
+    db = firebase.database();
+  } catch (e) {
+    appEl.innerHTML = header('تطبيق المدير') + '<div class="empty">مش قادر أوصل لقناة الاتصال: ' + esc(e.message) + '</div>';
+    return;
+  }
+  numbers.forEach(subscribe);
   setInterval(render, 5000);
   render();
-  if (params.get('sheet') === '1') openSheet();
 })();
 </script>
 </body>
