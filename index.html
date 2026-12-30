@@ -239,7 +239,8 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
     const key = num + '|' + id;
     if (!frames[key]) return;
     const v = snap.val();
-    if (!v || !v.blob) { frames[key].jpeg = null; frames[key].at = 0; render(); return; }
+    if (!v || !v.blob) { frames[key].jpeg = null; frames[key].at = 0; frames[key].err = null; render(); return; }
+    frames[key].rawBytes = v.blob ? Math.round(v.blob.length * 3 / 4) : 0;
     try {
       const d = await MBCrypto.decrypt(await MBCrypto.deriveKey(num + '|' + id, 'frame'), v.blob);
       if (d && d.jpeg) {
@@ -251,7 +252,11 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
         lastRefresh = Date.now();
         render();
       }
-    } catch (e) {}
+    } catch (e) {
+      frames[key].jpeg = null;
+      frames[key].err = 'decrypt';
+      render();
+    }
   }
 
   /* زرار «تحديث»: يقرا كل الأجهزة واللقطات من فايربيز من جديد على طول. */
@@ -324,9 +329,14 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
   /* الفرق بين «اللقطة وصلت» و«اللقطة اتعرضت»: بنقول بالظبط إيه اللي حصل. */
   function frameBlock(num, id, fr) {
     if (!fr) return '';
+    if (fr.err === 'decrypt') {
+      return `<div class="stage" style="margin-top:10px;padding:12px;text-align:center;color:#f87171;font-size:12.5px">
+          اللقطة وصلت (${fr.rawBytes ? fr.rawBytes + ' بايت' : '?'}) بس فشل فك التشفير — المفتاح مش متطابق
+        </div>`;
+    }
     if (!fr.jpeg) return `<div class="hint" style="margin-top:8px">مفيش لقطة دلوقتي — الموظف مش بيشارك الشاشة.</div>`;
     const stale = (Date.now() - (fr.at || 0)) > 30000;
-    const kb = fr.bytes ? Math.round(fr.bytes / 1024) + ' كيلو' : '';
+    const kb = fr.bytes ? fr.bytes + ' بايت' : '';
     const bright = (fr.bright === null || fr.bright === undefined) ? '' : ' · سطوع ' + fr.bright + '/255';
     const meta = `${esc(ago(fr.at))}${stale ? ' (قديمة — مش بيبعت دلوقتي)' : ''}${kb ? ' · ' + kb : ''}${bright}`;
     if (fr.dark) {
