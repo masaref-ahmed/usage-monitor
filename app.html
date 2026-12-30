@@ -145,10 +145,10 @@
 
   function setStatus(s, note) {
     const map = {
-      connecting: ['بيتصل بالمدير…', 'warn'],
-      connected: ['متصل مباشر — البيانات بتبعت', 'ok'],
-      failed: ['الاتصال المباشر فشل', 'bad'],
-      idle: ['مستني طلب من المدير', '']
+      connecting: ['بيبعت للمدير…', 'warn'],
+      connected: ['بيوصل للمدير — الاستخدام بيتحدث', 'ok'],
+      failed: ['مش قادر يبعت — اتأكد من الإنترنت', 'bad'],
+      idle: ['جاهز — بيبدأ الإرسال', '']
     };
     const m = map[s] || [s, ''];
     elState.textContent = m[0];
@@ -269,62 +269,9 @@
         employee: cfg.employee, model: cfg.model, online: false, at: Date.now(), app: 'employee'
       });
       meRef.onDisconnect().set({ blob: off });
-    } catch (e) {}
-  }
-
-  async function answerOffer(offer) {
-    attemptId = offer.id;
-    cleanup();
-    setStatus('connecting');
-    db.ref('sig/' + room + '/eice').remove();
-
-    pc = new RTCPeerConnection({ iceServers: ICE });
-    const stream = canvas.captureStream(4);
-    pc.addTrack(stream.getVideoTracks()[0], stream);
-
-    iceRef = db.ref('sig/' + room + '/eice');
-    pc.onicecandidate = function (e) {
-      if (!e.candidate) return;
-      MBCrypto.encrypt(SK, { id: attemptId, c: e.candidate.toJSON() }).then(function (blob) {
-        iceRef.push({ blob: blob });
-      }).catch(function () {});
-    };
-    pc.ondatachannel = function (e) {
-      dc = e.channel;
-      dc.onopen = function () { setStatus('connected', 'قناة البيانات اتفتحت'); sendUsage(); };
-      dc.onclose = function () { setStatus('idle'); };
-      dc.onmessage = function (ev) {
-        try {
-          const m = JSON.parse(ev.data);
-          if (m && m.type === 'want-usage') sendUsage();
-        } catch (err) {}
-      };
-    };
-    pc.onconnectionstatechange = function () {
-      if (!pc) return;
-      if (pc.connectionState === 'connected') setStatus('connected', 'ICE: ' + pc.iceConnectionState);
-      else if (pc.connectionState === 'failed') setStatus('failed', 'مفيش مسار مباشر بين التليفون والمتصفح');
-      else if (pc.connectionState === 'connecting') setStatus('connecting');
-    };
-
-    mgrIceRef = db.ref('sig/' + room + '/mice');
-    mgrIceRef.on('child_added', function (s) {
-      const v = s.val();
-      if (!v || !v.blob || !pc) return;
-      MBCrypto.decrypt(SK, v.blob).then(function (m) {
-        if (!m || m.id !== attemptId || !pc) return;
-        pc.addIceCandidate(m.c).catch(function () {});
-      }).catch(function () {});
-    });
-
-    try {
-      await pc.setRemoteDescription(offer.sdp);
-      const ans = await pc.createAnswer();
-      await pc.setLocalDescription(ans);
-      const blob = await MBCrypto.encrypt(SK, { id: attemptId, sdp: { type: 'answer', sdp: ans.sdp } });
-      await db.ref('sig/' + room + '/answer').set({ blob: blob });
+      setStatus('connected');
     } catch (e) {
-      setStatus('failed', 'خطأ في الإجابة: ' + e.message);
+      setStatus('failed', 'مش قادر يبعت — اتأكد من الإنترنت');
     }
   }
 
@@ -334,16 +281,7 @@
     await publishPresence();
     schedulePresence();
     startFrameLoop();
-    db.ref('sig/' + room + '/offer').on('value', function (snap) {
-      const o = snap.val();
-      if (!o || !o.blob) return;
-      MBCrypto.decrypt(SK, o.blob).then(function (msg) {
-        if (!msg || !msg.sdp || msg.id === attemptId) return;
-        answerOffer(msg);
-      }).catch(function () {
-        setStatus('failed', 'وصل طلب مش مقروء — الكود مختلف عن اللي عند المدير.');
-      });
-    });
+    setStatus('connected');
   })().catch(function (e) { setStatus('failed', 'المفاتيح فشلت: ' + e.message); });
 
   // ---------- test simulator ----------
