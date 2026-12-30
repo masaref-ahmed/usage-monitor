@@ -251,7 +251,10 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.06em}
       '<div class="card"><h2>مشاركة الشاشة</h2>'+
         '<div class="kv"><span class="k">الحالة</span><span class="v">'+(S.screen?'المشاركة شغالة':'المشاركة واقفة')+'</span></div>'+
         '<div class="kv"><span class="k">آخر رفع للبيانات</span><span class="v">'+esc(pushLine())+'</span></div>'+
+        '<div class="kv"><span class="k">آخر رد من فايربيز</span><span class="v" style="direction:ltr">'+esc(S.pubCode||'—')+'</span></div>'+
         '<div class="kv"><span class="k">آخر لقطة اتبعتت</span><span class="v">'+esc(frameLine())+'</span></div>'+
+        '<div class="kv"><span class="k">سبب آخر فشل</span><span class="v">'+esc((S.pubErr||S.frameErr)||'مفيش')+'</span></div>'+
+        '<div class="hint" style="text-align:right;direction:ltr;font-size:10.5px;margin-top:4px">'+esc(S.pubUrl||'')+'</div>'+
         '<div class="hint" style="text-align:right;margin-top:8px">لو المدير طلب يشوف الشاشة، أندرويد بيسألك الأول — لازم توافق بنفسك.</div>'+
         '<div class="row2"><button class="btn sm" id="scr">'+(S.screen?'إيقاف المشاركة':'بدء مشاركة الشاشة')+'</button>'+
         '<button class="btn sm ghost" id="sync">إرسال الآن</button></div>'+

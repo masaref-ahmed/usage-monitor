@@ -282,7 +282,7 @@
   (async function initLink() {
     PK = await MBCrypto.deriveKey(NUM, 'presence');
     SK = await MBCrypto.deriveKey(NUM + '|' + cfg.deviceId, 'signal');
-    if (NATIVE_PUB) { setStatus('connected'); return; }
+    if (NATIVE_PUB) { return; }  // الرفع من جافا هو اللي بيحدد حالة الاتصال، مش الصفحة
     await publishPresence();
     schedulePresence();
     startFrameLoop();

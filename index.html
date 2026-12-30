@@ -282,7 +282,8 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
   }
 
   function deviceCard(num, id, dev) {
-    const online = dev.online && (Date.now() - (dev.at || 0) < 90000);
+    // الرفع كل ٥ ثواني، فلو آخر بيانات أقدم من ٣٠ ثانية يبقى الجهاز مش بيوصل دلوقتي.
+    const online = dev.online && (Date.now() - (dev.at || 0) < 30000);
     const u = dev.usage || null;
     const apps = u && u.apps ? u.apps.slice(0, 6) : [];
     const fr = frames[num + '|' + id];
@@ -290,11 +291,11 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
       <div class="row">
         <div><h2>${esc(personName(dev.employee) || 'موظف بدون اسم')}</h2>
           <div class="meta">${esc(dev.model || 'تليفون')} · رقم <b dir="ltr">${esc(fmtNumber(num))}</b></div></div>
-        <span class="pill ${online ? 'ok' : 'idle'}">${online ? 'بيوصل دلوقتي' : 'آخر ظهور ' + esc(ago(dev.at))}</span>
+        <span class="pill ${online ? 'ok' : 'idle'}">${online ? 'بيوصل دلوقتي' : (dev.at ? 'آخر ظهور ' + esc(ago(dev.at)) : 'لسه مجاش منه حاجة')}</span>
       </div>
       <div class="row2"><button class="btn ghost sm" data-del="${esc(num)}">مسح الجهاز</button></div>
       ${fr && fr.jpeg ? `<div class="stage" style="margin-top:10px"><img src="data:image/jpeg;base64,${fr.jpeg}" style="width:100%;display:block"></div>
-        <div class="hint" style="margin-top:6px">شاشة مباشرة — آخر لقطة ${esc(ago(fr.at))}</div>` : ''}
+        <div class="hint" style="margin-top:6px">شاشة مباشرة — آخر لقطة ${esc(ago(fr.at))}${(Date.now() - (fr.at || 0) > 30000) ? ' (قديمة — مش بيبعت دلوقتي)' : ''}</div>` : ''}
       ${u ? usageBlock(u, apps) : '<div class="hint" style="margin-top:8px">لسه مفيش استخدام متسجل من الجهاز ده.</div>'}
     </div>`;
   }
@@ -319,7 +320,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
       ids.forEach(id => {
         totalDevices++;
         const dev = room.devices[id];
-        if (dev.online && Date.now() - (dev.at || 0) < 90000) onlineCount++;
+        if (dev.online && Date.now() - (dev.at || 0) < 30000) onlineCount++;
         body += deviceCard(num, id, dev);
       });
     });
