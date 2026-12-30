@@ -200,7 +200,8 @@
   async function publishPresence() {
     try {
       const blob = await MBCrypto.encrypt(PK, {
-        employee: cfg.employee, model: cfg.model, online: true, at: Date.now(), app: 'employee'
+        employee: cfg.employee, model: cfg.model, online: true, at: Date.now(), app: 'employee',
+        sharing: sharing, usage: currentUsage()
       });
       await meRef.set({ blob: blob });
       const off = await MBCrypto.encrypt(PK, {

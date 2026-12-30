@@ -494,7 +494,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
   function deviceCard(deviceId, dev) {
     const a = active && active.deviceId === deviceId ? active : null;
     const online = dev.online && (Date.now() - (dev.at || 0) < 90000);
-    const u = a && a.usage ? a.usage.usage : null;
+    const u = (a && a.usage && a.usage.usage) ? a.usage.usage : (dev.usage || null);
     const apps = u && u.apps ? u.apps.slice(0, 5) : [];
     let stage = '';
     if (a && a.state === 'needcode') {
@@ -522,6 +522,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
       </div>
       ${stage}
       ${u ? usageBlock(u, apps) : ''}
+      ${!a && u ? '<div class="hint" style="margin-top:6px">بيانات الاستخدام بتيجي مع تحديث الجهاز كل ٢٠ ثانية — مش محتاج اتصال.</div>' : ''}
     </div>`;
   }
 
