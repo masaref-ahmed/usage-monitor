@@ -168,9 +168,17 @@
     // number-flow values (fresh nodes need an update once connected)
     each(root, 'number-flow', function (nf) {
       var v = parseFloat(nf.getAttribute('value'));
+      if (typeof nf.update !== 'function') {
+        // old WebView: no custom elements -> show the number as plain text
+        var span = doc.createElement('span');
+        span.className = 'nf-plain';
+        span.textContent = isNaN(v) ? '' : String(v);
+        if (nf.parentNode) nf.parentNode.replaceChild(span, nf);
+        return;
+      }
       if (!isNaN(v) && nf.__nfv === undefined) {
         nf.__nfv = v;
-        if (nf.update) nf.update(v);
+        nf.update(v);
       }
     });
 

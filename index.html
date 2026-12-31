@@ -149,6 +149,15 @@ number-flow{font:inherit;color:inherit;line-height:1.1}
 <script src="ui-libs.js"></script>
 <script src="fx.js"></script>
 <script>
+/* safety net: if the animation layer fails to load, the app still works */
+window.UFX = window.UFX || {render:function(r,h){r.innerHTML=h;
+    var n=r.querySelectorAll('number-flow');
+    for(var i=0;i<n.length;i++){var s=document.createElement('span');s.textContent=n[i].getAttribute('value')||'';n[i].parentNode.replaceChild(s,n[i]);}},
+  enter:function(){},spotlight:function(){},press:function(){},spark:function(){},tabs:function(){},
+  sheet:function(e,o){if(e)e.classList.toggle('on',!!o);},sortable:function(){},
+  animate:function(){return {then:function(f){if(f)f();}};},EASE:'ease-out',REDUCE:true};
+</script>
+<script>
 (function () {
   const FB = {
     apiKey: "AIzaSyDHxkVrapS1vGET1vWtP0w77EseOKtRWqE",
