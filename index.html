@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ahmed</title>
 <link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="fx.css">
 <style>
 [data-theme="ops"]{--bg:#0B0F14;--bg2:#0F151D;--card:#141B24;--card2:#182231;--ink:#E8EFF7;--muted:#8C97AB;
   --line:rgba(255,255,255,.09);--accent:#C8F751;--accent-ink:#0B0F14;--soft:rgba(200,247,81,.12);
@@ -29,7 +30,10 @@ body{font-family:var(--font);font-size:15px;line-height:1.6;-webkit-font-smoothi
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0 12px}
 .brand{display:flex;align-items:center;gap:9px}
 .mark{width:34px;height:34px;border-radius:11px;background:var(--accent);color:var(--accent-ink);
-  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px}
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;position:relative;overflow:hidden}
+.mark::after{content:'';position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.55) 50%,transparent 60%);
+  animation:markShine 4.5s var(--fx-ease) infinite}
+@keyframes markShine{0%,70%{transform:translateX(-140%)}100%{transform:translateX(140%)}}
 .bn{font-weight:800;font-size:17px;line-height:1.2}
 .bs{font-size:11.5px;color:var(--muted)}
 .tbtn{background:var(--chip);border:1px solid var(--line);color:var(--ink);border-radius:999px;
@@ -42,14 +46,17 @@ h1{font-family:var(--head);font-size:23px;line-height:1.25;margin:10px 0 6px;fon
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 13px;box-shadow:var(--sh)}
 .stat .k{color:var(--muted);font-size:11.5px}
-.stat .v{font-family:var(--head);font-size:24px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums;line-height:1.2}
+.stat .v{font-family:var(--head);font-size:24px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums;line-height:1.2;
+  display:flex;align-items:baseline;gap:3px}
 .stat .v small{font-size:12px;font-weight:600;color:var(--muted)}
-.pill{font-size:11.5px;font-weight:800;border-radius:999px;padding:5px 10px;white-space:nowrap}
+.stat .v .live{width:7px;height:7px;border-radius:50%;background:var(--ok);align-self:center;margin-right:4px}
+.pill{font-size:11.5px;font-weight:800;border-radius:999px;padding:5px 10px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
 .pill.ok{background:var(--soft);color:var(--ok)}
 .pill.bad{background:#FDECEA;color:var(--bad)}
 .pill.warn{background:rgba(251,191,36,.14);color:var(--warn)}
 .pill.idle{background:var(--chip);color:var(--muted)}
 [data-theme="ops"] .pill.bad{background:rgba(248,113,113,.13)}
+.pill .pd{display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor}
 .btn{border:0;border-radius:var(--r2);background:var(--accent);color:var(--accent-ink);font-family:var(--font);
   font-size:14px;font-weight:800;padding:12px 14px}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
@@ -57,6 +64,7 @@ h1{font-family:var(--head);font-size:23px;line-height:1.25;margin:10px 0 6px;fon
 .btn.sm{padding:9px 12px;font-size:13px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .row2{display:flex;gap:8px;margin-top:10px}
+.head{display:flex;align-items:center;gap:6px;min-width:0}
 input{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--ink);border-radius:var(--r2);
   font-family:var(--font);font-size:15px;padding:12px 13px;outline:none}
 input:focus{border-color:var(--accent)}
@@ -72,14 +80,15 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
 .note.warn{background:rgba(251,191,36,.14);color:var(--warn)}
 [data-theme="ops"] .note.bad{background:rgba(248,113,113,.12)}
 .total{display:flex;align-items:baseline;gap:7px;margin:10px 0 2px}
-.total b{font-family:var(--head);font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--accent)}
+.total b{font-family:var(--head);font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--accent);
+  display:inline-flex;align-items:baseline;gap:2px}
 .total span{color:var(--muted);font-size:12px}
 .apps{margin-top:8px}
 .app{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin-bottom:8px}
 .app .n{font-size:13px}
 .app .m{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .bar{grid-column:1/-1;height:6px;background:var(--track);border-radius:99px;overflow:hidden;margin-top:4px}
-.bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px;width:0}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
 .kv:last-child{border-bottom:0}
 .kv .k{color:var(--muted)} .kv .v{font-weight:700}
@@ -88,6 +97,9 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
 .hint{font-size:11.5px;color:var(--muted);line-height:1.6}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:var(--r);padding:26px 18px;text-align:center;
   color:var(--muted);font-size:13px;line-height:1.9}
+.empty .ring{width:44px;height:44px;margin:0 auto 10px;border-radius:50%;border:2px dashed var(--line);
+  animation:floatRing 3.2s var(--fx-ease) infinite}
+@keyframes floatRing{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-6px) rotate(180deg)}}
 .foot{color:var(--muted);font-size:11.5px;text-align:center;margin-top:18px;line-height:1.8}
 .dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
 .dl a{display:block;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:var(--r);
@@ -104,6 +116,9 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
 .opt.on{border-color:var(--accent);background:var(--soft)}
 .opt b{font-size:14px;display:block} .opt span{font-size:11.5px;color:var(--muted)}
 .opt .sw{width:34px;height:34px;border-radius:10px;flex:0 0 auto;border:1px solid var(--line)}
+.opt .tick{width:20px;height:20px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:none;
+  align-items:center;justify-content:center;font-size:12px;font-weight:800}
+.opt.on .tick{display:flex}
 .sw1{background:linear-gradient(135deg,#0B0F14 60%,#C8F751 60%)}
 .sw2{background:linear-gradient(135deg,#F2F5FA 60%,#2F5BFF 60%)}
 .sw3{background:linear-gradient(135deg,#FFF8EE 60%,#0F766E 60%)}
@@ -121,14 +136,18 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
 [data-theme="ledger"] .btn{border-radius:3px;font-weight:700}
 [data-theme="ledger"] .mark{border-radius:2px;font-family:var(--head)}
 [data-theme="ledger"] .stat .v{font-family:var(--head);color:var(--accent)}
+number-flow{font:inherit;color:inherit;line-height:1.1}
+@media (prefers-reduced-motion: reduce){.mark::after,.empty .ring{animation:none}}
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
-<div class="sheet" id="sheet"><div class="sheetin" id="sheetin"></div></div>
+<div class="sheet" id="sheet"><div class="sheetin fx-glass" id="sheetin"></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="crypto.js"></script>
+<script src="ui-libs.js"></script>
+<script src="fx.js"></script>
 <script>
 (function () {
   const FB = {
@@ -147,6 +166,8 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
   const params = new URLSearchParams(location.search);
   const DEMO = params.get('demo') === '1';
   const appEl = document.getElementById('app');
+  const sheetEl = document.getElementById('sheet');
+  const ORDER_KEY = 'mutabaa_order';
 
   let theme = params.get('theme') || localStorage.getItem('mutabaa_theme') || 'ops';
   function applyTheme(t) {
@@ -186,6 +207,12 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
   if (q && numbers.indexOf(normNumber(q)) < 0) numbers.push(normNumber(q));
 
   function saveNumbers() { try { localStorage.setItem('mutabaa_numbers', JSON.stringify(numbers)); } catch (e) {} }
+
+  // ---------- card order (drag to reorder, persisted) ----------
+  let order = [];
+  try { order = JSON.parse(localStorage.getItem(ORDER_KEY) || '[]'); } catch (e) { order = []; }
+  if (!Array.isArray(order)) order = [];
+  function saveOrder(keys) { order = keys || []; try { localStorage.setItem(ORDER_KEY, JSON.stringify(order)); } catch (e) {} }
 
   let db = null;
   const rooms = {};       // number -> { devices:{}, loaded:false, ref, pk }
@@ -261,7 +288,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
 
   /* زرار «تحديث»: يقرا كل الأجهزة واللقطات من فايربيز من جديد على طول. */
   async function refreshAll(btn) {
-    if (btn) { btn.disabled = true; btn.textContent = 'بيحدّث…'; }
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="fx-spin">⟳</span> بيحدّث…'; }
     const jobs = [];
     numbers.forEach(num => {
       const room = rooms[num];
@@ -308,21 +335,37 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
 
   function openSheet() {
     const rows = THEMES.map((t, i) => `<div class="opt ${t[0] === theme ? 'on' : ''}" data-th="${t[0]}">
-        <div><b>${t[1]}</b><span>${t[2]}</span></div><div class="sw sw${i + 1}"></div></div>`).join('');
+        <div><b>${t[1]}</b><span>${t[2]}</span></div>
+        <div style="display:flex;align-items:center;gap:8px"><div class="sw sw${i + 1}"></div><div class="tick">✓</div></div></div>`).join('');
     document.getElementById('sheetin').innerHTML = `<h3>شكل التطبيق</h3>
       <p>اختار الشكل اللي يريحك — بيتحفظ ويفضل زي ما هو.</p>
       ${rows}`;
-    document.getElementById('sheet').classList.add('on');
+    UFX.sheet(sheetEl, true);
     document.querySelectorAll('#sheetin .opt[data-th]').forEach(el => {
-      el.onclick = () => { applyTheme(el.getAttribute('data-th')); document.getElementById('sheet').classList.remove('on'); render(); };
+      el.onclick = () => {
+        const next = el.getAttribute('data-th');
+        UFX.animate(el.querySelector('.sw'), { transform: ['scale(.8)', 'scale(1.06)', 'scale(1)'] }, { duration: .34, easing: UFX.EASE });
+        applyTheme(next);
+        setTimeout(() => { UFX.sheet(sheetEl, false); render(); }, 130);
+      };
     });
   }
-  document.getElementById('sheet').onclick = function (e) { if (e.target === this) this.classList.remove('on'); };
+  sheetEl.onclick = function (e) { if (e.target === this) UFX.sheet(sheetEl, false); };
 
-  function usageBlock(u, apps) {
-    return `<div class="total"><b>${mins(u.totalMinutes)}</b><span>استخدام النهارده</span></div>
+  /* الرقم الكبير: ساعة/دقيقة كل واحد بيتحرك لوحده (NumberFlow) */
+  function usageTotalHTML(total, kp) {
+    const m = Math.max(0, Math.round(total || 0));
+    if (m < 60) return `<number-flow data-k="${kp}-m" value="${m}"></number-flow><span>دقيقة النهارده</span>`;
+    const h = Math.floor(m / 60), r = m % 60;
+    return `<number-flow data-k="${kp}-h" value="${h}"></number-flow><span>ساعة</span>` +
+      (r ? `<number-flow data-k="${kp}-r" value="${r}"></number-flow><span>دقيقة</span>` : '') +
+      `<span style="margin-right:6px">النهارده</span>`;
+  }
+
+  function usageBlock(u, apps, kp) {
+    return `<div class="total"><b>${usageTotalHTML(u.totalMinutes, kp)}</b></div>
       <div class="apps">${apps.map(x => `<div class="app"><div class="n">${esc(x.name)}</div><div class="m">${mins(x.minutes)}</div>
-        <div class="bar"><i style="width:${Math.max(5, Math.round(x.minutes / Math.max(1, apps[0].minutes) * 100))}%"></i></div></div>`).join('')
+        <div class="bar"><i data-w="${Math.max(5, Math.round(x.minutes / Math.max(1, apps[0].minutes) * 100))}%"></i></div></div>`).join('')
         || '<div class="hint">مفيش استخدام مسجّل النهارده.</div>'}</div>`;
   }
 
@@ -345,7 +388,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
         </div>
         <div class="hint" style="margin-top:6px">آخر لقطة ${meta}</div>`;
     }
-    return `<div class="stage" style="margin-top:10px"><img src="data:image/jpeg;base64,${fr.jpeg}" style="width:100%;display:block"
+    return `<div class="stage" style="margin-top:10px"><img data-fade src="data:image/jpeg;base64,${fr.jpeg}" style="width:100%;display:block"
         onerror="this.parentNode.innerHTML='<div style=&quot;padding:12px;color:#f87171;font-size:12.5px;text-align:center&quot;>اللقطة وصلت بس المتصفح مش قادر يعرضها</div>'"></div>
       <div class="hint" style="margin-top:6px">اللقطة وصلت واتعرضت — ${meta}</div>`;
   }
@@ -356,73 +399,110 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
     const u = dev.usage || null;
     const apps = u && u.apps ? u.apps.slice(0, 6) : [];
     const fr = frames[num + '|' + id];
-    return `<div class="card">
+    const kp = 'u' + num + id;
+    return `<div class="card fx-item fx-spot ${online ? 'fx-shine' : ''}" data-k="dev:${esc(num)}:${esc(id)}">
       <div class="row">
-        <div><h2>${esc(personName(dev.employee) || 'موظف بدون اسم')}</h2>
-          <div class="meta">${esc(dev.model || 'تليفون')} · رقم <b dir="ltr">${esc(fmtNumber(num))}</b></div></div>
-        <span class="pill ${online ? 'ok' : 'idle'}">${online ? 'بيوصل دلوقتي' : (dev.at ? 'آخر ظهور ' + esc(ago(dev.at)) : 'لسه مجاش منه حاجة')}</span>
+        <div class="head">
+          <button class="fx-grip" aria-label="اسحب لتغيير الترتيب" title="اسحب لتغيير الترتيب">⠿</button>
+          <div><h2>${esc(personName(dev.employee) || 'موظف بدون اسم')}</h2>
+            <div class="meta">${esc(dev.model || 'تليفون')} · رقم <b dir="ltr">${esc(fmtNumber(num))}</b></div></div>
+        </div>
+        <span class="pill ${online ? 'ok' : 'idle'}">${online ? '<i class="pd fx-pulse"></i>' : ''}${online ? 'بيوصل دلوقتي' : (dev.at ? 'آخر ظهور ' + esc(ago(dev.at)) : 'لسه مجاش منه حاجة')}</span>
       </div>
       <div class="row2"><button class="btn ghost sm" data-del="${esc(num)}">مسح الجهاز</button></div>
       ${frameBlock(num, id, fr)}
-      ${u ? usageBlock(u, apps) : '<div class="hint" style="margin-top:8px">لسه مفيش استخدام متسجل من الجهاز ده.</div>'}
+      ${u ? usageBlock(u, apps, kp) : '<div class="hint" style="margin-top:8px">لسه مفيش استخدام متسجل من الجهاز ده.</div>'}
     </div>`;
   }
 
   function missingCard(num, loaded) {
-    return `<div class="card" style="border-style:dashed">
-      <div class="row"><div><h2>رقم <span dir="ltr">${esc(fmtNumber(num))}</span></h2>
-        <div class="meta">${loaded ? 'مفيش جهاز بالرقم ده' : 'بيدور على الجهاز…'}</div></div>
+    return `<div class="card fx-item fx-spot" data-k="dev:${esc(num)}:missing" style="border-style:dashed">
+      <div class="row"><div class="head">
+        <button class="fx-grip" aria-label="اسحب لتغيير الترتيب" title="اسحب لتغيير الترتيب">⠿</button>
+        <div><h2>رقم <span dir="ltr">${esc(fmtNumber(num))}</span></h2>
+        <div class="meta">${loaded ? 'مفيش جهاز بالرقم ده' : 'بيدور على الجهاز…'}</div></div></div>
         <button class="btn ghost sm" data-del="${esc(num)}">مسح</button></div>
       ${loaded ? `<div class="note bad" style="margin-top:8px">مفيش جهاز مسجّل بالرقم ده. اتأكد من الرقم اللي على شاشة تطبيق الموظف (٨ حروف/أرقام)، وإن التطبيق مفتوح ومفعّل.</div>` : ''}
     </div>`;
   }
 
+  function orderedCards(cards) {
+    // cards: [{key, html}] — order from localStorage first, unknown keys after
+    const pos = k => { const i = order.indexOf(k); return i < 0 ? 1e9 : i; };
+    return cards.map((c, i) => ({ c, i })).sort((a, b) => (pos(a.c.key) - pos(b.c.key)) || (a.i - b.i)).map(x => x.c);
+  }
+
   function render() {
-    let totalDevices = 0, onlineCount = 0, body = '';
+    let totalDevices = 0, onlineCount = 0;
+    const cards = [];
 
     numbers.forEach(num => {
       const room = rooms[num];
-      if (!room) { body += missingCard(num, false); return; }
+      if (!room) { cards.push({ key: 'dev:' + num + ':missing', html: missingCard(num, false) }); return; }
       const ids = Object.keys(room.devices);
-      if (!ids.length) { body += missingCard(num, room.loaded); return; }
+      if (!ids.length) { cards.push({ key: 'dev:' + num + ':missing', html: missingCard(num, room.loaded) }); return; }
       ids.forEach(id => {
         totalDevices++;
         const dev = room.devices[id];
         if (dev.online && Date.now() - (dev.at || 0) < 30000) onlineCount++;
-        body += deviceCard(num, id, dev);
+        cards.push({ key: 'dev:' + num + ':' + id, html: deviceCard(num, id, dev) });
       });
     });
 
+    const listHtml = orderedCards(cards).map(c => c.html).join('');
+
     let html = header('تطبيق المدير · إصدار ٤.٠') + `
-      <div class="card" style="padding:12px 13px">
+      <div class="card fx-spot fx-in" data-k="addcard" style="padding:12px 13px">
         <h2 style="font-size:13.5px;color:var(--muted);font-weight:600">إضافة جهاز</h2>
         <div class="row2" style="margin-top:8px">
-          <input id="newNum" class="ltr" placeholder="XXXX-XXXX" style="flex:1" autocomplete="off">
+          <input id="newNum" data-k="newnum" class="ltr" placeholder="XXXX-XXXX" style="flex:1" autocomplete="off">
           <button class="btn sm" id="addNum">إضافة</button>
         </div>
         <div class="hint" style="margin-top:6px">اكتب رقم الموظف اللي على شاشة تطبيقه — تقدر تضيف أكتر من جهاز، وكل واحد بيفضل في القايمة.</div>
       </div>
       <div class="stats">
-        <div class="stat"><div class="k">أجهزة في القايمة</div><div class="v">${numbers.length}</div></div>
-        <div class="stat"><div class="k">بيوصلوا دلوقتي</div><div class="v">${onlineCount}</div></div>
-        <div class="stat"><div class="k">أجهزة ليها بيانات</div><div class="v">${totalDevices}</div></div>
-        <div class="stat"><div class="k">آخر تحديث</div><div class="v" style="font-size:15px">${new Date(lastRefresh).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</div></div>
-      </div>` + (body || `<div class="empty">لسه مفيش أجهزة. اكتب رقم الموظف فوق وابدأ.</div>`) +
-      `<div class="foot">الاستخدام واللقطات بتيجوا من التطبيق على فايربيز مشفّرة — من أي شبكة، من غير أي اتصال مباشر.</div>`;
+        <div class="stat fx-spot fx-in" data-k="stat1"><div class="k">أجهزة في القايمة</div><div class="v"><number-flow data-k="s1" value="${numbers.length}"></number-flow></div></div>
+        <div class="stat fx-spot fx-in" data-k="stat2"><div class="k">بيوصلوا دلوقتي</div><div class="v">${onlineCount ? '<i class="live"></i>' : ''}<number-flow data-k="s2" value="${onlineCount}"></number-flow></div></div>
+        <div class="stat fx-spot fx-in" data-k="stat3"><div class="k">أجهزة ليها بيانات</div><div class="v"><number-flow data-k="s3" value="${totalDevices}"></number-flow></div></div>
+        <div class="stat fx-spot fx-in" data-k="stat4"><div class="k">آخر تحديث</div><div class="v" style="font-size:15px">${new Date(lastRefresh).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</div></div>
+      </div>
+      <div id="devList" data-k="devlist">` + (listHtml || `<div class="empty fx-in" data-k="empty"><div class="ring"></div>لسه مفيش أجهزة. اكتب رقم الموظف فوق وابدأ.</div>`) + `</div>
+      <div class="foot">الاستخدام واللقطات بتيجوا من التطبيق على فايربيز مشفّرة — من أي شبكة، من غير أي اتصال مباشر.</div>`;
 
-    appEl.innerHTML = html;
-    const tb = document.getElementById('themeBtn'); if (tb) tb.onclick = openSheet;
-    const rb = document.getElementById('refreshBtn'); if (rb) rb.onclick = () => refreshAll(rb);
-    const add = document.getElementById('addNum');
-    if (add) add.onclick = () => {
-      const el = document.getElementById('newNum');
-      if (!el || !normNumber(el.value)) return;
-      addNumber(el.value);
-    };
-    const inp = document.getElementById('newNum');
-    if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') add.click(); });
-    appEl.querySelectorAll('[data-del]').forEach(b => { b.onclick = () => removeNumber(b.getAttribute('data-del')); });
+    UFX.render(appEl, html);
+    UFX.spotlight(appEl);
+
+    const listEl = document.getElementById('devList');
+    if (listEl && listEl.querySelector('.fx-item')) {
+      UFX.sortable(listEl, {
+        item: '.fx-item',
+        grip: '.fx-grip',
+        longPress: 220,
+        onOrder: keys => saveOrder(keys)
+      });
+    }
   }
+
+  function addFromInput() {
+    const el = document.getElementById('newNum');
+    if (!el || !normNumber(el.value)) return;
+    addNumber(el.value);
+    el.value = '';
+  }
+
+  // handlers bound once (delegation) so re-renders never rebind
+  appEl.addEventListener('click', e => {
+    const del = e.target.closest('[data-del]');
+    if (del) { removeNumber(del.getAttribute('data-del')); return; }
+    if (e.target.closest('#refreshBtn')) { refreshAll(e.target.closest('#refreshBtn')); return; }
+    if (e.target.closest('#themeBtn')) { openSheet(); return; }
+    if (e.target.closest('#addNum')) { addFromInput(); return; }
+  });
+  appEl.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target && e.target.id === 'newNum') { addFromInput(); }
+  });
+  UFX.press(appEl);
+  UFX.spark(appEl);
 
   // ---------- boot ----------
   if (DEMO) {
@@ -432,6 +512,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.08em;font-family:ui-mono
     rooms['5748-984D'] = { devices: {}, loaded: true };
     frames['7902-48D2|dev-1'] = { jpeg: null, at: 0 };
     render();
+    window.__demo = { rooms: rooms, frames: frames, render: render, numbers: numbers };
     return;
   }
 

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ahmed</title>
 <link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="fx.css">
 <style>
 :root{
   --bg:#0B0F14; --bg2:#0F151D; --card:#141B24; --card2:#182231; --ink:#E8EFF7; --muted:#8C97AB;
@@ -16,28 +17,32 @@
 [data-theme="ops"]{--bg:#0B0F14;--bg2:#0F151D;--card:#141B24;--card2:#182231;--ink:#E8EFF7;--muted:#8C97AB;
   --line:rgba(255,255,255,.09);--accent:#C8F751;--accent-ink:#0B0F14;--soft:rgba(200,247,81,.12);
   --ok:#4ADE80;--warn:#FBBF24;--bad:#F87171;--r:14px;--r2:10px;--sh:0 1px 0 rgba(255,255,255,.03);
-  --font:'Tajawal',system-ui,Arial,sans-serif;--head:'Tajawal',system-ui,Arial,sans-serif;--tabbar:rgba(11,15,20,.92);--chip:rgba(255,255,255,.06)}
+  --font:'Tajawal',system-ui,Arial,sans-serif;--head:'Tajawal',system-ui,Arial,sans-serif;--tabbar:rgba(11,15,20,.72);--chip:rgba(255,255,255,.06)}
 [data-theme="corp"]{--bg:#F2F5FA;--bg2:#E9EEF7;--card:#FFFFFF;--card2:#F7F9FD;--ink:#16233A;--muted:#6B7A90;
   --line:#E2E8F2;--accent:#2F5BFF;--accent-ink:#FFFFFF;--soft:#EAF0FF;
   --ok:#0E9F6E;--warn:#B45309;--bad:#C0392B;--r:16px;--r2:12px;--sh:0 2px 10px rgba(22,35,58,.06);
-  --font:'IBMPlexSansArabic',system-ui,Arial,sans-serif;--head:'IBMPlexSansArabic',system-ui,Arial,sans-serif;--tabbar:rgba(255,255,255,.94);--chip:#EEF2FA}
+  --font:'IBMPlexSansArabic',system-ui,Arial,sans-serif;--head:'IBMPlexSansArabic',system-ui,Arial,sans-serif;--tabbar:rgba(255,255,255,.74);--chip:#EEF2FA}
 [data-theme="cards"]{--bg:#FFF8EE;--bg2:#FDF1E0;--card:#FFFFFF;--card2:#FFFCF6;--ink:#20262E;--muted:#8A7F72;
   --line:#F0E3D2;--accent:#0F766E;--accent-ink:#FFFFFF;--soft:#E6F2F0;
   --ok:#0F766E;--warn:#B45309;--bad:#C2410C;--r:26px;--r2:18px;--sh:0 6px 18px rgba(122,90,50,.08);
-  --font:'Cairo',system-ui,Arial,sans-serif;--head:'Cairo',system-ui,Arial,sans-serif;--tabbar:rgba(255,248,238,.95);--chip:#F6EADA}
+  --font:'Cairo',system-ui,Arial,sans-serif;--head:'Cairo',system-ui,Arial,sans-serif;--tabbar:rgba(255,248,238,.78);--chip:#F6EADA}
 [data-theme="ledger"]{--bg:#FBF6ED;--bg2:#F5EEE0;--card:#FFFDF8;--card2:#FBF5E9;--ink:#241E1A;--muted:#7A6E62;
   --line:#E4D8C3;--accent:#B4471F;--accent-ink:#FFFDF8;--soft:#F7E9DC;
   --ok:#3F6B4A;--warn:#8A5A18;--bad:#A32E1B;--r:6px;--r2:4px;--sh:none;
-  --font:'Cairo',system-ui,Arial,sans-serif;--head:'Amiri',serif;--tabbar:rgba(251,246,237,.96);--chip:#F1E6D3}
+  --font:'Cairo',system-ui,Arial,sans-serif;--head:'Amiri',serif;--tabbar:rgba(251,246,237,.80);--chip:#F1E6D3}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.6;
   -webkit-font-smoothing:antialiased}
-.wrap{max-width:520px;margin:0 auto;padding:14px 16px 96px}
+.wrap{max-width:520px;margin:0 auto;padding:14px 16px 108px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0 10px}
 .brand{display:flex;align-items:center;gap:9px}
 .mark{width:34px;height:34px;border-radius:11px;background:var(--accent);color:var(--accent-ink);
-  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;font-family:var(--font)}
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;font-family:var(--font);
+  position:relative;overflow:hidden}
+.mark::after{content:'';position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.55) 50%,transparent 60%);
+  animation:markShine 4.5s var(--fx-ease) infinite}
+@keyframes markShine{0%,70%{transform:translateX(-140%)}100%{transform:translateX(140%)}}
 .bn{font-weight:800;font-size:17px;letter-spacing:-.2px}
 .bs{font-size:11.5px;color:var(--muted);margin-top:-2px}
 .tbtn{background:var(--chip);border:1px solid var(--line);color:var(--ink);border-radius:999px;
@@ -53,11 +58,11 @@ input{width:100%;background:var(--card2);border:1px solid var(--line);color:var(
 input:focus{border-color:var(--accent)}
 input.ltr{direction:ltr;text-align:left;letter-spacing:.06em}
 .permrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.pill{font-size:11.5px;font-weight:800;border-radius:999px;padding:5px 10px;white-space:nowrap}
+.pill{font-size:11.5px;font-weight:800;border-radius:999px;padding:5px 10px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
 .pill.ok{background:var(--soft);color:var(--ok)}
 .pill.bad{background:rgba(248,113,113,.12);color:var(--bad)}
 .pill.lock{background:rgba(251,191,36,.16);color:var(--warn);border:1px solid rgba(251,191,36,.35)}
-.pd{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-left:5px;vertical-align:middle}
+.pd{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor}
 [data-theme="corp"] .pill.lock{background:#FEF6E7;border-color:#F5D9A8}
 [data-theme="cards"] .pill.lock{background:#FDF1DC;border-color:#F0D9B4}
 [data-theme="ledger"] .pill.lock{background:#F8EEDC;border-color:#E3CFAE}
@@ -82,14 +87,15 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.06em}
 .stage b{font-size:14px;display:block}
 .stage span{font-size:12px;color:var(--muted)}
 .total{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
-.total b{font-family:var(--head);font-size:34px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.total b{font-family:var(--head);font-size:34px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;
+  display:inline-flex;align-items:baseline;gap:2px}
 .total span{color:var(--muted);font-size:12.5px}
 .apps{margin-top:10px}
 .app{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin-bottom:9px}
 .app .n{font-size:13.5px}
 .app .m{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .bar{grid-column:1/-1;height:6px;background:var(--card2);border-radius:99px;overflow:hidden;margin-top:4px}
-.bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px;width:0}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
 .kv:last-child{border-bottom:0}
 .kv .k{color:var(--muted)}
@@ -99,9 +105,9 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.06em}
   direction:ltr;font-weight:700;color:var(--ink)}
 .hint{font-size:11.5px;color:var(--muted);text-align:center}
 .tabs{position:fixed;bottom:0;left:0;right:0;background:var(--tabbar);border-top:1px solid var(--line);
-  display:flex;padding:8px 10px calc(8px + env(safe-area-inset-bottom));backdrop-filter:blur(8px);z-index:20}
+  display:flex;padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:20}
 .tabs div{flex:1;text-align:center;font-size:12px;font-weight:700;color:var(--muted);padding:7px 0;border-radius:12px}
-.tabs div.on{color:var(--ink);background:var(--chip)}
+.tabs div.on{color:var(--ink)}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:40}
 .sheet.on{display:flex}
 .sheetin{width:100%;background:var(--card);border-radius:20px 20px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
@@ -113,10 +119,13 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.06em}
 .opt b{font-size:14px;display:block}
 .opt span{font-size:11.5px;color:var(--muted)}
 .opt .sw{width:34px;height:34px;border-radius:10px;flex:0 0 auto;border:1px solid var(--line)}
+.opt .tick{display:none}
+.opt.on .tick{display:flex}
 .sw1{background:linear-gradient(135deg,#0B0F14 60%,#C8F751 60%)}
 .sw2{background:linear-gradient(135deg,#F2F5FA 60%,#2F5BFF 60%)}
 .sw3{background:linear-gradient(135deg,#FFF8EE 60%,#0F766E 60%)}
 .sw4{background:linear-gradient(135deg,#FBF6ED 60%,#B4471F 60%)}
+number-flow{font:inherit;color:inherit;line-height:1.05}
 /* ---- per theme character ---- */
 [data-theme="ops"] .card{border-radius:14px}
 [data-theme="ops"] h1{font-size:24px}
@@ -138,18 +147,24 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.06em}
 [data-theme="ledger"] .btn{border-radius:3px;font-weight:700}
 [data-theme="ledger"] .mark{border-radius:2px;font-family:var(--head)}
 [data-theme="ledger"] .code{border-radius:2px;border-style:solid}
+@media (prefers-reduced-motion: reduce){.mark::after{animation:none}}
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
-<div class="tabs" id="tabs"></div>
-<div class="sheet" id="sheet"><div class="sheetin" id="sheetin"></div></div>
+<div class="tabs fx-tabs fx-glass" id="tabs"></div>
+<div class="sheet" id="sheet"><div class="sheetin fx-glass" id="sheetin"></div></div>
+<script src="ui-libs.js"></script>
+<script src="fx.js"></script>
 <script>
 (function(){
   var HAS = (typeof App !== 'undefined') && App && App.state;
   var S = {v:'4.0',emp:'',code:'',dev:'',usage:false,permLabel:'',link:'idle',linkText:'مستني المدير',
            linkNote:'',lan:false,lanPeer:'',pair:'',screen:false,configured:false,theme:'ops',total:0,apps:[]};
   var tab = 'reg';
+  var appEl = document.getElementById('app');
+  var tabsEl = document.getElementById('tabs');
+  var sheetEl = document.getElementById('sheet');
 
   var DEMO = {v:'4.0',emp:'كريم عبد العال',code:'MB-7K2Q-4XRT-9WMD',dev:'dev-a7f3c92b41de',usage:true,
     permLabel:'مسموح',link:'connected',linkText:'متصل مباشر بالمدير — البيانات بتبت',linkNote:'',
@@ -165,8 +180,6 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.06em}
     document.documentElement.setAttribute('data-theme', t||'ops');
     try{ if(HAS) App.setTheme(t); }catch(e){}
   }
-
-  function icon(k){ return k; }
 
   window.copyNum=function(){
     var txt=devCode(S.dev);
@@ -190,33 +203,42 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.06em}
     if(!S.frameAt) return 'لسه مفيش لقطة';
     return ago(S.frameAt);
   }
+
+  /* الرقم الكبير: ساعة/دقيقة كل واحد بيتحرك لوحده (NumberFlow) */
+  function totalHTML(total, kp){
+    var m=Math.max(0,Math.round(total||0));
+    if(m<60) return '<number-flow data-k="'+kp+'-m" value="'+m+'"></number-flow><span>دقيقة النهارده</span>';
+    var h=Math.floor(m/60), r=m%60;
+    return '<number-flow data-k="'+kp+'-h" value="'+h+'"></number-flow><span>ساعة</span>'+
+      (r?'<number-flow data-k="'+kp+'-r" value="'+r+'"></number-flow><span>دقيقة</span>':'')+
+      '<span style="margin-right:6px">النهارده</span>';
+  }
+
   function renderReg(){
     var perm = S.usage;
-    var apps = S.apps||[];
     return '<div class="top"><div class="brand"><div class="mark">A</div><div>'+
         '<div class="bn">Ahmed</div><div class="bs">تطبيق الموظف · إصدار '+esc(S.v)+'</div></div></div>'+
         '<button class="tbtn" id="themeBtn">الشكل</button></div>'+
-      '<h1>جهازك تحت المتابعة</h1>'+
-      '<p class="lead">التطبيق بيسجّل التطبيقات اللي بتتفتح على التليفون ده ومدّة استخدامها، وبيبعت التقرير للمدير. من غير رسايل ولا صور.</p>'+
-      '<div class="card"><h2>رقم الجهاز</h2>'+
+      '<h1 class="fx-in" data-k="h1">جهازك تحت المتابعة</h1>'+
+      '<p class="lead fx-in" data-k="lead">التطبيق بيسجّل التطبيقات اللي بتتفتح على التليفون ده ومدّة استخدامها، وبيبعت التقرير للمدير. من غير رسايل ولا صور.</p>'+
+      '<div class="card fx-spot fx-in" data-k="c-num"><h2>رقم الجهاز</h2>'+
         '<div class="code" id="numreg" onclick="copyNum()">'+esc(devCode(S.dev))+'</div>'+
         '<div class="hint" style="text-align:center">ده الرقم اللي بتديه للمدير</div></div>'+
-      '<div class="card"><h2>بيانات التسجيل</h2>'+
+      '<div class="card fx-spot fx-in" data-k="c-emp"><h2>بيانات التسجيل</h2>'+
         '<div class="field"><label>اسم الموظف (يتغير لو حبيت)</label><input id="emp" value="'+esc(S.emp)+'" placeholder="اكتب اسمك"></div>'+
-
       '</div>'+
-      '<div class="card"><div class="permrow"><div><h2 style="margin:0">صلاحية الوصول للاستخدام</h2>'+
+      '<div class="card fx-spot fx-in" data-k="c-perm"><div class="permrow"><div><h2 style="margin:0">صلاحية الوصول للاستخدام</h2>'+
         '<div class="hint" style="text-align:right">لازم تتفعّل مرة واحدة عشان التطبيق يعرف التطبيقات اللي بتتفتح.</div></div>'+
         (perm?'<span class="pill ok"><i class="pd"></i>مفعّلة</span>':'<span class="pill lock"><i class="pd"></i>مقفولة</span>')+'</div>'+
         '<button class="btn ghost" id="openPerm" style="margin-top:12px">'+(perm?'مراجعة الصلاحية في الإعدادات':'فتح إعدادات الصلاحية')+'</button></div>'+
-      '<div class="card"><h2>إيه اللي بيتسجل</h2>'+
+      '<div class="card fx-spot fx-in" data-k="c-what"><h2>إيه اللي بيتسجل</h2>'+
         [['معرفة التطبيقات اللي بتتفتح','اسم التطبيق ووقت الفتح والمدة — من غير أي محتوى.'],
          ['عرض الشاشة عند طلب المدير','بيوصلك إشعار قبلها، وتقدر ترفض.'],
          ['إشعار دائم على الجهاز','علامة ظاهرة على طول إن المتابعة شغالة.'],
          ['ملخص أسبوعي للمدير','بيتبعت تلقائي كل خميس.']
-        ].map(function(x){return '<div class="consent"><div class="tick">✓</div><div><b>'+x[0]+'</b><span>'+x[1]+'</span></div></div>';}).join('')+
+        ].map(function(x,i){return '<div class="consent" style="animation-delay:'+(i*70)+'ms"><div class="tick">✓</div><div><b>'+x[0]+'</b><span>'+x[1]+'</span></div></div>';}).join('')+
       '</div>'+
-      '<div class="card"><h2>صلاحيات الجهاز</h2>'+
+      '<div class="card fx-spot fx-in" data-k="c-dev"><h2>صلاحيات الجهاز</h2>'+
         '<div class="kv"><span class="k">يرجع يشتغل بعد الريستارت</span><span class="v" style="color:var(--ok)">مفعّل</span></div>'+
         '<div class="kv"><span class="k">إشعار دائم</span><span class="v" style="color:var(--ok)">ظاهر</span></div>'+
         '<div class="kv"><span class="k">البطارية</span><span class="v">'+((S.batteryFree)?'مستثنى من التوفير':'بيتوقف مع التوفير')+'</span></div>'+
@@ -225,7 +247,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.06em}
         '<div class="hint" style="text-align:right;margin-top:4px">لو مفعّل، محدش يقدر يشيل التطبيق من غير ما يوقف الإدارة الأول — وتقدر توقفها من هنا في أي وقت.</div>'+
         '<button class="btn ghost" id="adm" style="margin-top:8px">'+((S.admin)?'إيقاف منع الإزالة':'تفعيل منع الإزالة')+'</button>'+
       '</div>'+
-      '<button class="btn" id="save">أوافق وأبدأ</button>'+
+      '<button class="btn fx-in" id="save" data-k="save">أوافق وأبدأ</button>'+
       '<div class="foot">بنسجل اسم التطبيق ووقت الفتح والمدة بس.<br>الرسايل والصور ومحتوى الشاشة مش بتتخزن ولا بتتبعت.</div>';
   }
 
@@ -236,19 +258,19 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.06em}
     return '<div class="top"><div class="brand"><div class="mark">A</div><div>'+
         '<div class="bn">Ahmed</div><div class="bs">حالة الجهاز</div></div></div>'+
         '<button class="tbtn" id="themeBtn">الشكل</button></div>'+
-      '<div class="card"><h2>رقم الجهاز</h2>'+
+      '<div class="card fx-spot fx-in" data-k="c-num"><h2>رقم الجهاز</h2>'+
         '<div class="code" onclick="copyNum()">'+esc(devCode(S.dev))+'</div>'+
         '<div class="hint" style="text-align:center">ده الرقم اللي بتديه للمدير — دوس عليه عشان تنسخه</div></div>'+
-      '<div class="stage"><span class="dot '+cls+'"></span><div><b>'+esc(txt)+'</b>'+
+      '<div class="stage fx-in" data-k="c-stage"><span class="dot '+cls+' '+(cls==='ok'?'fx-pulse':'')+'"></span><div><b>'+esc(txt)+'</b>'+
         '<span>'+(S.linkNote?esc(S.linkNote):'مفيش حاجة بتتخزن في أي سيرفر')+'</span></div></div>'+
-      '<div class="card"><h2>استخدام النهارده</h2>'+
-        '<div class="total"><b>'+fmt(S.total)+'</b><span>إجمالي اليوم</span></div>'+
+      '<div class="card fx-spot fx-in" data-k="c-usage"><h2>استخدام النهارده</h2>'+
+        '<div class="total"><b>'+totalHTML(S.total,'t')+'</b></div>'+
         (apps.length?'<div class="apps">'+apps.map(function(a){
           return '<div class="app"><div class="n">'+esc(a.n)+'</div><div class="m">'+fmt(a.m)+'</div>'+
-                 '<div class="bar"><i style="width:'+Math.max(5,Math.round(a.m/max*100))+'%"></i></div></div>';}).join('')+'</div>'
+                 '<div class="bar"><i data-w="'+Math.max(5,Math.round(a.m/max*100))+'%"></i></div></div>';}).join('')+'</div>'
           :'<div class="hint" style="text-align:right">لسه مفيش استخدام مسجّل النهارده.</div>')+
       '</div>'+
-      '<div class="card"><h2>مشاركة الشاشة</h2>'+
+      '<div class="card fx-spot fx-in" data-k="c-screen"><h2>مشاركة الشاشة</h2>'+
         '<div class="kv"><span class="k">الحالة</span><span class="v">'+(S.screen?'المشاركة شغالة':'المشاركة واقفة')+'</span></div>'+
         '<div class="kv"><span class="k">آخر رفع للبيانات</span><span class="v">'+esc(pushLine())+'</span></div>'+
         '<div class="kv"><span class="k">آخر رد من فايربيز</span><span class="v" style="direction:ltr">'+esc(S.pubCode||'—')+'</span></div>'+
@@ -260,7 +282,7 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.06em}
         '<div class="row2"><button class="btn sm" id="scr">'+(S.screen?'إيقاف المشاركة':'بدء مشاركة الشاشة')+'</button>'+
         '<button class="btn sm ghost" id="sync">إرسال الآن</button></div>'+
       '</div>'+
-      '<div class="card"><h2>بيانات الجهاز</h2>'+
+      '<div class="card fx-spot fx-in" data-k="c-info"><h2>بيانات الجهاز</h2>'+
         '<div class="kv"><span class="k">رقم الجهاز</span><span class="v" style="direction:ltr">'+esc(devCode(S.dev))+'</span></div>'+
         '<div class="kv"><span class="k">ساعات المتابعة</span><span class="v">٩:٠٠ ص — ٥:٠٠ م</span></div>'+
         '<div class="kv"><span class="k">الشركة</span><span class="v">'+esc(S.code||'—')+'</span></div>'+
@@ -269,32 +291,46 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.06em}
   }
 
   function render(){
-    document.getElementById('app').innerHTML = (tab==='reg'?renderReg():renderStatus());
-    document.getElementById('tabs').innerHTML =
-      '<div class="'+(tab==='reg'?'on':'')+'" data-t="reg">التسجيل والصلاحيات</div>'+
-      '<div class="'+(tab==='st'?'on':'')+'" data-t="st">حالة الجهاز</div>';
-    var t=document.getElementById('tabs').querySelectorAll('div');
-    for(var i=0;i<t.length;i++){ t[i].onclick=function(){ tab=this.getAttribute('data-t'); render(); }; }
-    var tb=document.getElementById('themeBtn'); if(tb) tb.onclick=openSheet;
-    var emp=document.getElementById('emp');
-    if(emp) emp.oninput=function(){ S.emp=this.value; };
-    var code=document.getElementById('code');
-    if(code) code.oninput=function(){ var v=grp(this.value); this.value=v; S.code=v; };
-    var op=document.getElementById('openPerm');
-    if(op) op.onclick=function(){ if(HAS) App.openUsage(); };
-    var bat=document.getElementById('bat');
-    if(bat) bat.onclick=function(){ if(HAS) App.batteryOpt(); };
-    var adm=document.getElementById('adm');
-    if(adm) adm.onclick=function(){ if(HAS){ S.admin?App.removeAdmin():App.requestAdmin(); } };
-    var sv=document.getElementById('save');
-    if(sv) sv.onclick=function(){
+    UFX.render(appEl, (tab==='reg'?renderReg():renderStatus()));
+    UFX.render(tabsEl,
+      '<div class="fx-ind" data-k="ind"></div>'+
+      '<div data-k="tab-reg" class="'+(tab==='reg'?'on':'')+'" data-t="reg">التسجيل والصلاحيات</div>'+
+      '<div data-k="tab-st" class="'+(tab==='st'?'on':'')+'" data-t="st">حالة الجهاز</div>');
+    UFX.spotlight(appEl);
+    UFX.tabs(tabsEl, tab==='reg'?0:1);
+  }
+
+  /* handlers once (delegation) */
+  tabsEl.addEventListener('click', function(e){
+    var t = e.target.closest('[data-t]');
+    if(!t) return;
+    tab = t.getAttribute('data-t');
+    render();
+    window.scrollTo({top:0, behavior: UFX.REDUCE ? 'auto' : 'smooth'});
+  });
+  appEl.addEventListener('click', function(e){
+    var el = e.target;
+    if(el.closest('#themeBtn')){ openSheet(); return; }
+    if(el.closest('#numreg')){ window.copyNum(); return; }
+    if(el.closest('#openPerm')){ if(HAS) App.openUsage(); return; }
+    if(el.closest('#bat')){ if(HAS) App.batteryOpt(); return; }
+    if(el.closest('#adm')){ if(HAS){ S.admin?App.removeAdmin():App.requestAdmin(); } return; }
+    if(el.closest('#scr')){ if(HAS){ S.screen?App.screenStop():App.screenStart(); } return; }
+    if(el.closest('#sync')){ if(HAS){ try{ if(App.syncNow) App.syncNow(); }catch(err){} try{ if(App.sync) App.sync(); }catch(err){} App.push(); } return; }
+    if(el.closest('#save')){
       if(HAS){ App.setEmp(S.emp||''); App.setCode(S.code||''); var ok=App.save(); if(ok){ App.push(); } }
       else { S.configured=true; tab='st'; render(); }
-    };
-    var scr=document.getElementById('scr'); if(scr) scr.onclick=function(){ if(HAS){ S.screen?App.screenStop():App.screenStart(); } };
-    var syn=document.getElementById('sync'); if(syn) syn.onclick=function(){ if(HAS){ try{ if(App.syncNow) App.syncNow(); }catch(e){} App.push(); } };
-    var sy=document.getElementById('sync'); if(sy) sy.onclick=function(){ if(HAS){ App.sync(); } };
-  }
+      return;
+    }
+  });
+  appEl.addEventListener('input', function(e){
+    if(e.target.id==='emp'){ S.emp=e.target.value; }
+    if(e.target.id==='code'){ var v=grp(e.target.value); e.target.value=v; S.code=v; }
+  });
+  sheetEl.addEventListener('click', function(e){ if(e.target===sheetEl) UFX.sheet(sheetEl,false); });
+  UFX.press(appEl);
+  UFX.press(tabsEl);
+  UFX.spark(appEl);
 
   var THEMES=[['ops','غرفة المراقبة','دارك · أرقام وتنبيهات'],
               ['corp','مؤسسي هادي','أبيض وأزرق · رسمي'],
@@ -305,12 +341,14 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.06em}
     document.getElementById('sheetin').innerHTML='<h3>شكل التطبيق</h3>'+
       '<p>اختار الشكل اللي يريحك — بيتحفظ ويفضل زي ما هو.</p>'+
       THEMES.map(function(t,i){return '<div class="opt '+(t[0]===cur?'on':'')+'" data-th="'+t[0]+'">'+
-        '<div><b>'+t[1]+'</b><span>'+t[2]+'</span></div><div class="sw sw'+(i+1)+'"></div></div>';}).join('')+
+        '<div><b>'+t[1]+'</b><span>'+t[2]+'</span></div>'+
+        '<div style="display:flex;align-items:center;gap:8px"><div class="sw sw'+(i+1)+'"></div><div class="tick">✓</div></div></div>';}).join('')+
       '<h3 style="margin-top:16px">تحديث الاستخدام</h3>'+
       '<p>كل قد إيه يبعت التطبيق استخدامك للمدير. الأسرع = أحدث، بس بيستهلك نت وبطارية أكتر.</p>'+
       [5,15,30,60].map(function(s){return '<div class="opt '+((S.refresh||5)===s?'on':'')+'" data-rf="'+s+'">'+
-        '<div><b>كل '+s+' ثانية</b><span>'+(s===5?'أحدث حاجة — استهلاك أعلى':(s===60?'أقل استهلاك':'وسط'))+'</span></div></div>';}).join('');
-    document.getElementById('sheet').classList.add('on');
+        '<div><b>كل '+s+' ثانية</b><span>'+(s===5?'أحدث حاجة — استهلاك أعلى':(s===60?'أقل استهلاك':'وسط'))+'</span></div>'+
+        '<div class="tick">✓</div></div>';}).join('');
+    UFX.sheet(sheetEl, true);
     var rf=document.getElementById('sheetin').querySelectorAll('[data-rf]');
     for(var j=0;j<rf.length;j++){ rf[j].onclick=function(){
       S.refresh=parseInt(this.getAttribute('data-rf'),10);
@@ -318,9 +356,13 @@ input.ltr{direction:ltr;text-align:left;letter-spacing:.06em}
       openSheet();
     };}
     var os=document.getElementById('sheetin').querySelectorAll('.opt[data-th]');
-    for(var i=0;i<os.length;i++){ os[i].onclick=function(){ S.theme=this.getAttribute('data-th'); applyTheme(S.theme); document.getElementById('sheet').classList.remove('on'); render(); }; }
+    for(var i=0;i<os.length;i++){ os[i].onclick=function(){
+      var next=this.getAttribute('data-th');
+      UFX.animate(this.querySelector('.sw'), {transform:['scale(.8)','scale(1.06)','scale(1)']}, {duration:.34, easing:UFX.EASE});
+      S.theme=next; applyTheme(S.theme);
+      setTimeout(function(){ UFX.sheet(sheetEl,false); render(); }, 130);
+    };}
   }
-  document.getElementById('sheet').onclick=function(e){ if(e.target===this) this.classList.remove('on'); };
 
   window.appState=function(s){ if(!s) return; for(var k in s){ if(s[k]!==undefined) S[k]=s[k]; } applyTheme(S.theme); render(); };
   window.employeeDemo=function(t){ for(var k in DEMO){ S[k]=DEMO[k]; } if(t) S.theme=t; applyTheme(S.theme); render(); };
